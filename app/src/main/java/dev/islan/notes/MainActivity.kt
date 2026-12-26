@@ -56,7 +56,7 @@ class MainActivity : FragmentActivity() {
         if (Build.VERSION.SDK_INT >= 33) setRecentsScreenshotEnabled(false)
         if (vm.lockEnabled || Build.VERSION.SDK_INT < 33) protect(true)
         if (savedInstanceState == null) vm.accept(intent)
-        setContent { IslanTheme(vm.theme) { MainScreen(this, vm) } }
+        setContent { XiaoyuTheme(vm.theme) { MainScreen(this, vm) } }
     }
 
     fun protect(enabled: Boolean) {
@@ -94,10 +94,10 @@ private fun documentIntent(action: FileAction): Intent {
         }
         if (output) {
             val (name, extension) = when (action) {
-                FileAction.MAP_PNG -> "岛笺导图" to "png"
-                FileAction.MAP_MD -> "岛笺大纲" to "md"
-                FileAction.BACKUP -> "岛笺备份" to "zip"
-                else -> "岛笺Markdown" to "zip"
+                FileAction.MAP_PNG -> "小鱼笔记导图" to "png"
+                FileAction.MAP_MD -> "小鱼笔记大纲" to "md"
+                FileAction.BACKUP -> "小鱼笔记备份" to "zip"
+                else -> "小鱼笔记Markdown" to "zip"
             }
             putExtra(Intent.EXTRA_TITLE, "$name-${System.currentTimeMillis()}.$extension")
         }
@@ -146,13 +146,13 @@ private fun MainScreen(activity: MainActivity, vm: Notebook) {
     }
     val notify = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { allowed ->
         if (allowed && Device.canNotify(activity)) vm.sheet = Sheet.REMINDER
-        else vm.problem = "通知权限未开启，无法发送提醒。请在系统设置中为岛笺开启通知。"
+        else vm.problem = "通知权限未开启，无法发送提醒。请在系统设置中为小鱼笔记开启通知。"
     }
     fun reminder() {
         when {
             vm.editor?.draft?.reminderAt != null || Device.canNotify(activity) -> vm.sheet = Sheet.REMINDER
             Build.VERSION.SDK_INT >= 33 -> notify.launch(Manifest.permission.POST_NOTIFICATIONS)
-            else -> vm.problem = "请先在系统设置中为岛笺开启通知。"
+            else -> vm.problem = "请先在系统设置中为小鱼笔记开启通知。"
         }
     }
     val snackbar = remember { SnackbarHostState() }
@@ -228,7 +228,7 @@ private fun Gate(activity: MainActivity, vm: Notebook) {
         horizontalAlignment = Alignment.CenterHorizontally) {
         Icon(Icons.Default.Lock, null, Modifier.size(42.dp), tint = MaterialTheme.colorScheme.primary)
         Spacer(Modifier.height(20.dp))
-        Text("岛笺已锁定", style = MaterialTheme.typography.headlineSmall)
+        Text("小鱼笔记已锁定", style = MaterialTheme.typography.headlineSmall)
         error?.let { Text(it, Modifier.padding(top = 12.dp), color = MaterialTheme.colorScheme.error) }
         Spacer(Modifier.height(20.dp))
         Button({
@@ -295,7 +295,7 @@ private fun pickReminder(activity: MainActivity, vm: Notebook) {
     vm.sheet = null
     val session = vm.editor ?: return
     if (!Device.canNotify(activity)) {
-        vm.problem = "请先在系统设置中开启岛笺通知。"
+        vm.problem = "请先在系统设置中开启小鱼笔记通知。"
         return
     }
     val time = Calendar.getInstance().apply {

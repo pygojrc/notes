@@ -1,6 +1,7 @@
 package dev.islan.notes.device
 
 import android.Manifest
+import dev.islan.notes.BuildConfig
 import android.app.NotificationManager
 import android.content.Context
 import android.content.pm.PackageManager
@@ -16,8 +17,8 @@ import dev.islan.notes.core.Reminder
 import java.io.File
 
 object Device {
-    const val EXTRA_NEW_NOTE = "dev.islan.notes.NEW_NOTE"
-    const val EXTRA_NOTE_ID = "dev.islan.notes.NOTE_ID"
+    const val EXTRA_NEW_NOTE = BuildConfig.APPLICATION_ID + ".NEW_NOTE"
+    const val EXTRA_NOTE_ID = BuildConfig.APPLICATION_ID + ".NOTE_ID"
 
     private fun lock(context: Context) = ApplicationLock(File(context.noBackupFilesDir, "lock-enabled"))
 
@@ -44,7 +45,7 @@ object Device {
         }
         val info = BiometricPrompt.PromptInfo.Builder()
             .setTitle("验证身份")
-            .setSubtitle("使用生物识别或设备凭据继续使用岛笺")
+            .setSubtitle("使用生物识别或设备凭据继续使用小鱼笔记")
             .setAllowedAuthenticators(methods)
             .build()
         try {

@@ -9,12 +9,15 @@
         android:id="@+id/device_open"
         android:layout_width="0dp"
         android:layout_height="match_parent"
-        android:layout_weight="1"
+        android:layout_weight="1.65"
         android:gravity="center"
         android:maxLines="1"
         android:text="@string/device_widget_open"
         android:textColor="#FFF8DF"
-        android:textSize="16sp"
+        android:autoSizeTextType="uniform"
+        android:autoSizeMinTextSize="11sp"
+        android:autoSizeMaxTextSize="16sp"
+        android:autoSizeStepGranularity="1sp"
         android:textStyle="bold"/>
     <TextView
         android:id="@+id/device_create"
@@ -26,6 +29,9 @@
         android:background="@drawable/device_orange"
         android:text="@string/device_widget_create"
         android:textColor="#18342C"
-        android:textSize="16sp"
+        android:autoSizeTextType="uniform"
+        android:autoSizeMinTextSize="11sp"
+        android:autoSizeMaxTextSize="16sp"
+        android:autoSizeStepGranularity="1sp"
         android:textStyle="bold"/>
 </LinearLayout>

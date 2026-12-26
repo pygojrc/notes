@@ -10,7 +10,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import dev.islan.notes.Appearance
-import dev.islan.notes.IslanTheme
+import dev.islan.notes.XiaoyuTheme
 import dev.islan.notes.MainActivity
 import dev.islan.notes.core.*
 import org.junit.Assert.*
@@ -27,7 +27,7 @@ class MindEditorTest {
     private fun mount() {
         rule.runOnUiThread {
             rule.activity.setContent {
-                IslanTheme(Appearance.LIGHT) {
+                XiaoyuTheme(Appearance.LIGHT) {
                     MindEditor(note.value, { note.value = it }, { mime, data -> exported = mime to data },
                         Modifier.fillMaxSize().safeDrawingPadding())
                 }

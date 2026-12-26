@@ -170,7 +170,7 @@ private fun Settings(activity: MainActivity, vm: Notebook, launch: (FileAction) 
     Option("完整备份", Glyph.Save, "明文 ZIP，包含回收站、版本和全部附件") { launch(FileAction.BACKUP) }
     Option("恢复备份", Glyph.Upload, "先校验，再确认是否替换本机内容") { launch(FileAction.RESTORE) }
     Option("导出 Markdown", Glyph.Page, "打包当前笔记与归档，附带媒体文件") { launch(FileAction.MARKDOWN) }
-    Text("岛笺仅使用本机存储。请妥善保管导出文件。", Modifier.padding(22.dp),
+    Text("小鱼笔记仅使用本机存储。请妥善保管导出文件。", Modifier.padding(22.dp),
         fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
 }
 

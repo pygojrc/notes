@@ -34,7 +34,7 @@ class Transfer(private val root: File, private val store: Store) {
 
     fun temporary(): File {
         check(work.isDirectory || work.mkdirs())
-        return File.createTempFile("islan-", ".tmp", work)
+        return File.createTempFile("xiaoyu-", ".tmp", work)
     }
 
     private fun publish(source: File, hash: String) {

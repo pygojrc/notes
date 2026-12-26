@@ -32,7 +32,12 @@ def check_manifest(root, expected, source):
     app = root.find("application")
     for attr in ("allowBackup", "fullBackupContent", "usesCleartextTraffic"):
         check(app.get(android + attr) == "false", f"{source} unsafe {attr}")
+    for attr in ("icon", "roundIcon", "label"):
+        check(app.get(android + attr), f"{source} missing {attr}")
     for element in app:
+        if element.tag == "provider":
+            authorities = element.get(android + "authorities", "").split(";")
+            check(all(value.startswith(expected + ".") for value in authorities), f"{source} wrong provider authority")
         if element.tag in {"activity", "activity-alias", "receiver", "provider", "service"}:
             name = element.get(android + "name")
             public = name == "dev.islan.notes.MainActivity" and element.tag == "activity"
@@ -51,12 +56,12 @@ def check_rules(root):
 
 def verify():
     merged = build / "intermediates/merged_manifests/release/processReleaseManifest/AndroidManifest.xml"
-    check(check_manifest(ET.parse(merged).getroot(), "dev.islan.notes", "merged release") == "@xml/extraction_rules",
+    check(check_manifest(ET.parse(merged).getroot(), "dev.xiaoyu.notes", "merged release") == "@xml/extraction_rules",
           "missing extraction rules")
     for variant, name, filename in [
-        ("debug", "dev.islan.notes.debug", "app-debug.apk"),
-        ("preview", "dev.islan.notes.preview", "app-preview.apk"),
-        ("release", "dev.islan.notes", "app-release-unsigned.apk"),
+        ("debug", "dev.xiaoyu.notes.debug", "app-debug.apk"),
+        ("preview", "dev.xiaoyu.notes.preview", "app-preview.apk"),
+        ("release", "dev.xiaoyu.notes", "app-release-unsigned.apk"),
     ]:
         apk = build / "outputs/apk" / variant / filename
         root = ET.fromstring(run(analyzer, "manifest", "print", apk))

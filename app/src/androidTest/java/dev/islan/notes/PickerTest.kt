@@ -31,6 +31,9 @@ class PickerTest {
                 val intent = requireNotNull(requests.poll(4, TimeUnit.SECONDS))
                 assertEquals(action, intent.action)
                 assertEquals(mime, intent.type)
+                if (action == Intent.ACTION_CREATE_DOCUMENT) {
+                    assertTrue(requireNotNull(intent.getStringExtra(Intent.EXTRA_TITLE)).startsWith("小鱼笔记"))
+                }
                 assertTrue(intent.hasCategory(Intent.CATEGORY_OPENABLE))
                 assertTrue(intent.getBooleanExtra(Intent.EXTRA_LOCAL_ONLY, false))
                 rule.waitForIdle()

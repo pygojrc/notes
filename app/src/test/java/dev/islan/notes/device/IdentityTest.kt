@@ -13,6 +13,14 @@ class IdentityTest {
     private val manifest = DocumentBuilderFactory.newInstance().newDocumentBuilder().parse(main.resolve("AndroidManifest.xml"))
     private val app = manifest.getElementsByTagName("application").item(0) as Element
 
+    @Test fun standalonePackageAndSharedName() {
+        assertEquals("@string/app_name", app.getAttribute("android:label"))
+        assertTrue(res.resolve("values/device_strings.xml").readText().contains("""<string name="app_name">小鱼笔记</string>"""))
+        val config = File("build.gradle.kts").readText()
+        assertTrue(config.contains("""applicationId = "dev.xiaoyu.notes""""))
+        assertTrue(config.contains("""namespace = "dev.islan.notes""""))
+    }
+
     private fun verifyPng(file: File, edge: Int, round: Boolean = false) {
         DataInputStream(file.inputStream()).use { png ->
             assertEquals(0x89504e470d0a1a0auL.toLong(),png.readLong())

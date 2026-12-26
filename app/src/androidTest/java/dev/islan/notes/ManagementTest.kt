@@ -31,7 +31,7 @@ class ManagementTest {
             rule.runOnIdle { vm.lockEnabled = true }
             rule.activityRule.scenario.moveToState(Lifecycle.State.CREATED)
             rule.activityRule.scenario.moveToState(Lifecycle.State.RESUMED)
-            visible("岛笺已锁定")
+            visible("小鱼笔记已锁定")
             rule.runOnIdle { vm.entry = Entry(note.id, false) }
             rule.onNodeWithText(note.title).assertDoesNotExist()
             rule.runOnIdle {

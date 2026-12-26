@@ -8,7 +8,7 @@ android {
     namespace = "dev.islan.notes"
     compileSdk = 36
     defaultConfig {
-        applicationId = "dev.islan.notes"
+        applicationId = "dev.xiaoyu.notes"
         minSdk = 29
         targetSdk = 36
         versionCode = 3
@@ -33,7 +33,10 @@ android {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
     }
-    buildFeatures { compose = true }
+    buildFeatures {
+        compose = true
+        buildConfig = true
+    }
     sourceSets["androidTest"].assets.srcDir("schemas")
     packaging.resources.excludes += setOf("META-INF/AL2.0", "META-INF/LGPL2.1")
 }

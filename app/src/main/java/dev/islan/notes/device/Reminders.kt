@@ -1,6 +1,7 @@
 package dev.islan.notes.device
 
 import android.Manifest
+import dev.islan.notes.BuildConfig
 import android.app.AlarmManager
 import android.app.Notification
 import android.app.NotificationChannel
@@ -21,7 +22,7 @@ import kotlinx.coroutines.withTimeout
 
 internal const val REMINDER_CHANNEL = "notes-reminders"
 private const val NOTICE_ID = 1
-private const val ALARM = "dev.islan.notes.REMINDER"
+private const val ALARM = BuildConfig.APPLICATION_ID + ".REMINDER"
 
 internal class AlarmSlot(private val context: Context, private val request: Int = 0) {
     private val intent = Intent(context, ReminderReceiver::class.java).setAction(ALARM)
@@ -49,7 +50,7 @@ internal fun reminderNotification(context: Context, id: String): Notification =
         .setSmallIcon(R.drawable.device_reminder)
         .setCategory(Notification.CATEGORY_REMINDER)
         .setVisibility(Notification.VISIBILITY_SECRET)
-        .setContentTitle("岛笺提醒")
+        .setContentTitle("小鱼笔记提醒")
         .setContentText("打开应用查看笔记")
         .setOnlyAlertOnce(true)
         .setContentIntent(launchAction(context, noteId = id))
@@ -101,7 +102,7 @@ class ReminderReceiver : BroadcastReceiver() {
             try {
                 withTimeout(8000) { Device.refresh(application) }
             } catch (_: Exception) {
-                Log.w("IslanNotes", "暂时无法刷新本地提醒")
+                Log.w("XiaoyuNotes", "暂时无法刷新本地提醒")
             } finally {
                 pending.finish()
             }

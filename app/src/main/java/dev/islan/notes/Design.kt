@@ -39,7 +39,7 @@ private val dark = darkColorScheme(
 )
 
 @Composable
-fun IslanTheme(appearance: Appearance, content: @Composable () -> Unit) {
+fun XiaoyuTheme(appearance: Appearance, content: @Composable () -> Unit) {
     val night = appearance == Appearance.DARK || appearance == Appearance.SYSTEM && isSystemInDarkTheme()
     MaterialTheme(colorScheme = if (night) dark else light, content = content)
 }
