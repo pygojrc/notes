@@ -53,7 +53,7 @@ private fun <T> List<T>.uniqueIds(id: (T) -> String): Set<String> = buildSet {
 }
 
 internal fun Snapshot.validate() {
-    require(blobs.size <= MAX_PICTURES) { "备份最多支持 4096 张不同图片" }
+    require(blobs.size <= MAX_PICTURES) { "备份最多支持 4096 个不同附件" }
     var objects = 1L + notes.size + folders.size + history.size + blobs.size
     require(objects <= MAX_OBJECTS) { "笔记结构超过备份容量" }
     val ids = notes.uniqueIds(Note::id)
@@ -69,10 +69,10 @@ internal fun Snapshot.validate() {
     }
     val hashes = mutableSetOf<String>()
     for (blob in blobs) {
-        require(digestPattern.matches(blob.hash) && hashes.add(blob.hash)) { "图片摘要无效或重复" }
-        require(blob.mime in extensions && blob.size in 1..MAX_PICTURE_BYTES) { "图片类型或大小不支持" }
+        require(digestPattern.matches(blob.hash) && hashes.add(blob.hash)) { "附件摘要无效或重复" }
+        require(blob.mime in extensions && blob.size in 1..MAX_PICTURE_BYTES) { "附件类型或大小不支持" }
     }
-    require(blobs.sumOf(Blob::size) <= MAX_TOTAL_PICTURES) { "图片总大小超过 500 MiB" }
+    require(blobs.sumOf(Blob::size) <= MAX_TOTAL_PICTURES) { "附件总大小超过 500 MiB" }
     val referenced = mutableSetOf<String>()
     fun checkContent(title: String, document: Document) {
         objects += 1L + document.blocks.size + document.blocks.sumOf { it.marks.size.toLong() }
@@ -98,7 +98,7 @@ internal fun Snapshot.validate() {
             require(block.kind == Kind.CHECK || !block.checked) { "仅清单可以勾选" }
             val text = block.text
             block.hash?.let {
-                require(text.isEmpty() && block.marks.isEmpty()) { "图片块包含无效文字" }
+                require(text.isEmpty() && block.marks.isEmpty()) { "附件块包含无效文字" }
                 referenced.add(it)
             }
             val boundary = { i: Int -> i == text.length || !text[i].isLowSurrogate() }
@@ -121,7 +121,7 @@ internal fun Snapshot.validate() {
         require(revision.noteId in ids && revision.savedAt >= 0) { "历史版本关联无效" }
         checkContent(revision.title, revision.document)
     }
-    require(hashes == referenced) { "图片索引与文档引用不一致" }
+    require(hashes == referenced) { "附件索引与文档引用不一致" }
 }
 
 internal fun ByteArray.validateStructure() {

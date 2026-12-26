@@ -10,6 +10,10 @@ import java.io.*
 import java.nio.file.Files
 import java.nio.file.StandardCopyOption
 import java.security.MessageDigest
+import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withContext
 
 class Prepared internal constructor(val snapshot: Snapshot, val stage: File) : Closeable {
     override fun close() { stage.deleteRecursively() }
@@ -19,6 +23,8 @@ class Transfer(private val root: File, private val store: Store) {
     private val pictures = root.resolve("images")
     private val sessions = root.resolve("transfer")
     private val work = sessions.resolve(newId())
+    private val stagingLock = Mutex()
+    private var initialized = false
     private val hashPattern = Regex("[0-9a-f]{64}")
 
     fun image(hash: String): File {
@@ -44,6 +50,7 @@ class Transfer(private val root: File, private val store: Store) {
     suspend fun addVoice(file: File, durationMs: Long) = file.inputStream().use { add(it, VOICE_MIME, durationMs) }
 
     private suspend fun add(input: InputStream, mime: String?, durationMs: Long = 0L): String {
+        clearStaging()
         val source = temporary()
         try {
             source.copyLimited(input, (if (mime == INK_MIME) 4L else 16L) * 1024 * 1024)
@@ -112,12 +119,25 @@ class Transfer(private val root: File, private val store: Store) {
     }
 
     suspend fun restore(prepared: Prepared) {
-        for (blob in prepared.snapshot.blobs) {
-            val source = prepared.stage.resolve(blob.hash)
-            require(source.length() == blob.size && source.sha256() == blob.hash) { "暂存附件校验失败" }
-            publish(source, blob.hash)
+        clearStaging()
+        val journal = work.resolve("publishing")
+        val additions = prepared.snapshot.blobs.map { it.hash }.filterNot { image(it).exists() }
+        journal.outputStream().use { output ->
+            output.write(additions.joinToString("\n").toByteArray())
+            output.fd.sync()
         }
-        store.replace(prepared.snapshot)
+        try {
+            for (blob in prepared.snapshot.blobs) {
+                val source = prepared.stage.resolve(blob.hash)
+                require(source.length() == blob.size && source.sha256() == blob.hash) { "暂存附件校验失败" }
+                publish(source, blob.hash)
+            }
+            store.replace(prepared.snapshot)
+            journal.delete()
+        } catch (e: Exception) {
+            withContext(NonCancellable) { runCatching { rollBackOrphans(journal) } }
+            throw e
+        }
     }
 
     suspend fun cleanUnused() {
@@ -125,8 +145,28 @@ class Transfer(private val root: File, private val store: Store) {
         pictures.listFiles()?.filter { hashPattern.matches(it.name) && it.name !in live }?.forEach { it.delete() }
     }
 
-    fun clearStaging() {
-        sessions.listFiles()?.filterNot { it == work }?.forEach { it.deleteRecursively() }
+    private suspend fun rollBackOrphans(journal: File) {
+        if (!journal.isFile) return
+        val retained = store.snapshot().blobs.mapTo(hashSetOf()) { it.hash }
+        for (hash in journal.readLines()) {
+            if (hashPattern.matches(hash) && hash !in retained) {
+                val orphan = image(hash)
+                check(orphan.delete() || !orphan.exists())
+            }
+        }
+        journal.delete()
+    }
+
+    suspend fun clearStaging() = stagingLock.withLock {
+        if (!initialized) {
+            sessions.listFiles()?.filterNot { it == work }?.forEach { previous ->
+                runCatching {
+                    rollBackOrphans(previous.resolve("publishing"))
+                    previous.deleteRecursively()
+                }
+            }
+            initialized = true
+        }
     }
 
     companion object {

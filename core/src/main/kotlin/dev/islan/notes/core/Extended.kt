@@ -10,8 +10,8 @@ val Document.typeBits get() = blocks.fold(0) { mask,b -> mask or when(b.kind) {
     Kind.INK -> 4
     Kind.VOICE -> 8
     Kind.MIND -> 16
-    Kind.TEXT -> 32
-} }
+    Kind.TEXT -> if (b.text.isNotBlank()) 32 else 0
+} }.let { if (it == 0) 32 else it }
 
 fun Document.validateTree() {
     require(blocks.size in 1..512 && blocks.first().parentId == null) { "思维笔记最多 512 个节点且需根节点" }

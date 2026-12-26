@@ -83,7 +83,7 @@ class TransferTest {
                 val old = Transfer(root, store).temporary()
                 val active = Transfer(root, store)
                 val file = active.temporary().apply { writeText("完整") }
-                active.clearStaging()
+                runBlocking { active.clearStaging() }
                 assertFalse(old.exists())
                 assertTrue(file.exists())
                 active.verifyExport(file, "完整".byteInputStream())

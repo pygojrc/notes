@@ -85,7 +85,7 @@ interface NotesDao {
     @Query("SELECT id,title,body,'' AS search,folderId,color,pinned,archived,createdAt,updatedAt,deletedAt,images,tasks,completed,reminderAt,favorite,labels,openedAt,typeBits FROM notes ORDER BY id")
     suspend fun notes(): List<NoteRow>
 
-    @Query("SELECT DISTINCT labels FROM notes WHERE labels != ''")
+    @Query("SELECT DISTINCT labels FROM notes WHERE deletedAt IS NULL AND labels != ''")
     fun labels(): Flow<List<String>>
 
     @Query("SELECT * FROM folders ORDER BY name COLLATE NOCASE, id")

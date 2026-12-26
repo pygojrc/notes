@@ -1,6 +1,8 @@
 package dev.islan.notes.data
 
 import androidx.test.platform.app.InstrumentationRegistry
+import android.os.Bundle
+import android.os.SystemClock
 import dev.islan.notes.core.*
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
@@ -17,6 +19,27 @@ class RoomStoreTest {
         } finally {
             context.deleteDatabase(db)
         }
+    }
+
+    @Test fun largeLibraryKeepsCombinedFiltersAndRecentOrdering() = isolated {
+        val rows = (1..6000).map { index ->
+            val mind = index % 20 == 0
+            Note(title = "日记 $index", tags = if (index % 3 == 0) listOf("旅行") else emptyList(),
+                favorite = index % 4 == 0, openedAt = index.toLong(),
+                document = Document(blocks = listOf(Block(kind = if (mind) Kind.MIND else Kind.TEXT, text = "清晨的海风吹过灯塔"))))
+        }
+        val start = SystemClock.elapsedRealtime()
+        replace(Snapshot(rows,emptyList(),emptyList(),emptyList()))
+        val load = SystemClock.elapsedRealtime()
+        assertEquals(6000,watch(Query()).first().size)
+        val all = SystemClock.elapsedRealtime()
+        val result = watch(Query(order = Order.RECENT, search = "海风吹", type = ContentFilter.MIND,
+            tag = "旅行", favorite = true, unfiled = true)).first()
+        val end = SystemClock.elapsedRealtime()
+        assertEquals((6000 downTo 60 step 60).map(Int::toLong), result.map { it.openedAt })
+        InstrumentationRegistry.getInstrumentation().sendStatus(2, Bundle().apply {
+            putString("stream", "6000 rows load=${load-start}ms list=${all-load}ms query=${end-all}ms 100 hits ")
+        })
     }
 
     @Test fun folderHierarchyAndCycle() = isolated {

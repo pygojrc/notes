@@ -32,7 +32,7 @@ object Archive {
             put(MANIFEST, wire.encodeToString(manifest).toByteArray())
             put(DATA, data)
             setLevel(Deflater.NO_COMPRESSION)
-            for (blob in snapshot.blobs) putPhoto(blobs, blob, "blobs/${blob.hash}")
+            for (blob in snapshot.blobs) putBlob(blobs, blob, "blobs/${blob.hash}")
         }
     }
 
@@ -52,14 +52,14 @@ object Archive {
                 require(data.hexDigest() == manifest.snapshotSha256) { "备份数据摘要不符" }
                 val snapshot = checkedSnapshot(data)
                 require(snapshot.archiveVersion == manifest.version) { "备份版本和数据不一致" }
-                require(directory.size == snapshot.blobs.size) { "图片条目不完整" }
+                require(directory.size == snapshot.blobs.size) { "附件条目不完整" }
                 for (blob in snapshot.blobs) {
                     zip.entry(directory, "blobs/${blob.hash}") { size ->
-                        require(size == blob.size) { "图片大小不符" }
+                        require(size == blob.size) { "附件大小不符" }
                         val target = staging.resolve(blob.hash)
                         Files.newOutputStream(target.toPath(), StandardOpenOption.CREATE_NEW).use { output ->
                             created.add(target)
-                            transferPhoto(zip, output, blob)
+                            transferBlob(zip, output, blob)
                         }
                     }
                 }
@@ -89,7 +89,7 @@ object Archive {
             setLevel(Deflater.NO_COMPRESSION)
             for (hash in used) {
                 val blob = images.getValue(hash)
-                putPhoto(blobs, blob, blob.markdownPath())
+                putBlob(blobs, blob, blob.markdownPath())
             }
         }
     }
@@ -210,15 +210,15 @@ private fun ZipOutputStream.put(name: String, data: ByteArray) {
     closeEntry()
 }
 
-private fun ZipOutputStream.putPhoto(dir: File, blob: Blob, name: String) {
+private fun ZipOutputStream.putBlob(dir: File, blob: Blob, name: String) {
     val source = dir.resolve(blob.hash)
-    require(source.isFile && !Files.isSymbolicLink(source.toPath()) && source.length() == blob.size) { "图片丢失或已损坏" }
+    require(source.isFile && !Files.isSymbolicLink(source.toPath()) && source.length() == blob.size) { "附件丢失或已损坏" }
     putNextEntry(ZipEntry(name))
-    source.inputStream().use { transferPhoto(it, this, blob) }
+    source.inputStream().use { transferBlob(it, this, blob) }
     closeEntry()
 }
 
-private fun transferPhoto(input: InputStream, output: OutputStream, blob: Blob) {
+private fun transferBlob(input: InputStream, output: OutputStream, blob: Blob) {
     val digest = MessageDigest.getInstance("SHA-256")
     val header = ByteArray(12)
     val buffer = ByteArray(32768)
@@ -226,7 +226,7 @@ private fun transferPhoto(input: InputStream, output: OutputStream, blob: Blob) 
     while (true) {
         val n = input.read(buffer)
         if (n < 0) break
-        require(total + n <= blob.size) { "图片超过声明大小" }
+        require(total + n <= blob.size) { "附件超过声明大小" }
         if (total < header.size) {
             val start = total.toInt()
             buffer.copyInto(header, start, 0, minOf(n, header.size - start))
@@ -235,7 +235,7 @@ private fun transferPhoto(input: InputStream, output: OutputStream, blob: Blob) 
         output.write(buffer, 0, n)
         total += n
     }
-    require(total == blob.size && digest.digest().toHex() == blob.hash) { "图片摘要或长度不符" }
+    require(total == blob.size && digest.digest().toHex() == blob.hash) { "附件摘要或长度不符" }
     val valid = when (blob.mime) {
         "image/png" -> header.copyOf(8).contentEquals(byteArrayOf(-119, 80, 78, 71, 13, 10, 26, 10))
         "image/jpeg" -> header[0] == (-1).toByte() && header[1] == (-40).toByte() && header[2] == (-1).toByte()
@@ -245,5 +245,5 @@ private fun transferPhoto(input: InputStream, output: OutputStream, blob: Blob) 
         VOICE_MIME -> header.copyOf(4).contentEquals("RIFF".toByteArray()) && header.copyOfRange(8, 12).contentEquals("WAVE".toByteArray())
         else -> false
     }
-    require(valid) { "图片格式与索引不符" }
+    require(valid) { "附件格式与索引不符" }
 }

@@ -9,7 +9,7 @@ internal fun Note.markdownName(): String {
     return if (shortTitle.isBlank()) "$id.md" else "$shortTitle-$id.md"
 }
 
-internal fun Note.renderMarkdown(imagePath: (String) -> String) = buildString {
+internal fun Note.renderMarkdown(mediaPath: (String) -> String) = buildString {
     if (title.isNotEmpty()) {
         append("# ")
         escape(title, 0, title.length)
@@ -17,9 +17,9 @@ internal fun Note.renderMarkdown(imagePath: (String) -> String) = buildString {
     }
     for (block in document.blocks) {
         if (block.kind == Kind.VOICE) {
-            append("[录音](").append(imagePath(requireNotNull(block.hash))).append(')')
+            append("[录音](").append(mediaPath(requireNotNull(block.hash))).append(')')
         } else if (block.kind == Kind.IMAGE || block.kind == Kind.INK) {
-            append("![图片](").append(imagePath(requireNotNull(block.hash))).append(')')
+            append(if (block.kind == Kind.INK) "![涂鸦](" else "![图片](").append(mediaPath(requireNotNull(block.hash))).append(')')
         } else {
             if (block.kind == Kind.CHECK) append(if (block.checked) "- [x] " else "- [ ] ")
             styledText(block)

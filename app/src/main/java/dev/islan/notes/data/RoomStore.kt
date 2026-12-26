@@ -24,7 +24,7 @@ fun openStore(context: Context, name: String = "islan.db"): Store {
             db.execSQL("""UPDATE notes SET typeBits =
                 (CASE WHEN tasks>0 THEN 1 ELSE 0 END) |
                 (CASE WHEN images>0 THEN 2 ELSE 0 END) |
-                (CASE WHEN instr(body, '"kind":"TEXT"')>0 THEN 32 ELSE 0 END)""")
+                (CASE WHEN (images=0 AND tasks=0) OR instr(replace(body, '"kind":"TEXT","text":""', ''), '"kind":"TEXT"')>0 THEN 32 ELSE 0 END)""")
         }
     }
     val db = Room.databaseBuilder(context.applicationContext, NotesDatabase::class.java, name)
