@@ -70,6 +70,8 @@ private class RoomStore(private val db: NotesDatabase) : Store {
 
     override suspend fun putFolder(folder: Folder) {
         val name = folder.name.trim()
+        name.encodeToByteArray(throwOnInvalidSequence = true)
+        require(!name.contains(0.toChar())) { "文件夹名称包含无效字符" }
         require(name.isNotEmpty() && name.length <= 100) { "文件夹名称应为 1 到 100 个字符" }
         dao.save(FolderRow(folder.id, name))
     }

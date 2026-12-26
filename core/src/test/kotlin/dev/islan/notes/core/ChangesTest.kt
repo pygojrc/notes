@@ -36,6 +36,7 @@ class ChangesTest {
 
     @Test fun sizeGuardNeverTruncatesInput() {
         note.validateSize()
+        assertFailsWith<java.nio.charset.CharacterCodingException> { note.copy(title = "\uD800").validateSize() }
         assertFailsWith<IllegalArgumentException> { note.copy(title = "岛".repeat(50_000)).validateSize() }
         val big = Document(blocks = listOf(Block(text = "笺".repeat(400_000))))
         assertFailsWith<IllegalArgumentException> { note.copy(document = big).validateSize() }

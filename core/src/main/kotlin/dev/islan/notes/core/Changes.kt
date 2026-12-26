@@ -26,9 +26,11 @@ fun Note.withRevision(revision: Revision, now: Long): Note {
     return copy(title = revision.title, document = revision.document, updatedAt = maxOf(createdAt, now))
 }
 
-fun Note.validateSize() {
-    require(title.encodeToByteArray().size <= 128 * 1024) { "标题超过 128 KiB，请缩短后重试" }
-    require(wire.encodeToString(document).encodeToByteArray().size <= 1024 * 1024) { "正文超过 1 MiB，请拆分后重试" }
+fun Note.validateSize() = validateContentSize(title, document)
+
+fun validateContentSize(title: String, document: Document) {
+    require(title.encodeToByteArray(throwOnInvalidSequence = true).size <= 128 * 1024) { "标题超过 128 KiB，请缩短后重试" }
+    require(wire.encodeToString(document).encodeToByteArray(throwOnInvalidSequence = true).size <= 1024 * 1024) { "正文超过 1 MiB，请拆分后重试" }
 }
 
 fun Note.changedContent(other: Note): Boolean = title != other.title || document != other.document
