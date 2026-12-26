@@ -1,0 +1,6 @@
+<resources>
+    <style name="Theme.Xiaoyu" parent="@android:style/Theme.Material.Light.NoActionBar">
+        <item name="android:windowSplashScreenBackground">@color/xiaoyu_sea</item>
+        <item name="android:windowSplashScreenAnimatedIcon">@mipmap/ic_launcher</item>
+    </style>
+</resources>

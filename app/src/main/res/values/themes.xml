@@ -1,0 +1,6 @@
+<resources>
+    <color name="xiaoyu_sea">#03285D</color>
+    <style name="Theme.Xiaoyu" parent="@android:style/Theme.Material.Light.NoActionBar">
+        <item name="android:windowBackground">@drawable/xiaoyu_start</item>
+    </style>
+</resources>
