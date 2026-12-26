@@ -1,8 +1,10 @@
-# 岛笺 0.3.0 验证与升级
+# 历史记录 · 岛笺 0.3.0 同包名预览验证
 
-文档 versionCode 1 · 更新 2026-12-27 06:03:18 +08:00 · Git 核验基线 `8d3e8e5bd6fbcda97d9ba4810f9fba1a31b4a625` · 关联 [A1–A8](ACCEPTANCE.md) 和 [B1–B7](ISLAN_03.md)
+文档 versionCode 2 · 更新 2026-12-27 06:33:48 +08:00 · Git 核验基线 `8d3e8e5bd6fbcda97d9ba4810f9fba1a31b4a625` · 关联 [A1–A8](ACCEPTANCE.md) 和 [B1–B7](ISLAN_03.md)
 
-## 发布决定
+以下记录仅对应更名前的 [dfa0f38 代码树](https://github.com/pygojrc/notes/tree/dfa0f387f54837d426977a2c99c99a5aba38a91f)。当前独立包的安装、迁移和发布核查见[小鱼笔记 0.3.0](XIAOYU_RELEASE.md)。
+
+## 当时的发布决定
 
 **停止发布 0.3.0 预览包。** Android 16 上安装 [公开的 0.2.0](https://github.com/pygojrc/notes/releases/tag/v0.2.0)，通过启动器创建合成笔记，等候「已保存」，强停重开。尝试覆盖新版时，系统返回 `INSTALL_FAILED_UPDATE_INCOMPATIBLE`。核对版本码仍为 2，再次强停后从启动器读到了原文。两包均为 `dev.islan.notes.preview`，签名证书不同。未创建新标签或 Release。本分支禁止 CI 上传不兼容 APK。
 
@@ -42,7 +44,7 @@
 
 ## 单独复测预览包升级
 
-先构建本分支 preview，再分别提供经上表核对的旧包。脚本只在新建并校验身份的模拟器上操作，结束后关闭该临时实例。
+请在上述历史提交上构建 preview，再分别提供经上表核对的旧包。脚本只在新建并校验身份的模拟器上操作，结束后关闭该临时实例。
 
 ```sh
 python3 tools/emulator_test.py --api 36 --port 5592 --upgrade-from public-v020.apk --expect-mismatch

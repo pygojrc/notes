@@ -1,4 +1,6 @@
-# 岛笺
+# 小鱼笔记
+
+<img src="app/src/main/res/mipmap-xxxhdpi/ic_launcher_round.png" alt="小鱼笔记图标" width="88">
 
 适用于 Android 10 及以上的本地笔记。同一篇笔记可以包含文字、待办、图片、可编辑的涂鸦和多段录音。也可以单独创建思维笔记，在大纲和导图间切换。支持飞行模式，无需账户。界面与代码独立设计，不依赖 MIUI 私有组件。
 
@@ -9,13 +11,30 @@
   <img src="docs/screens/outline.png" alt="同一篇思维笔记的大纲" width="24%">
 </p>
 
-截图来自 Android 16 模拟器上的 0.3.0 预览构建。文案与音频为合成测试样本，涂鸦通过画布操作生成。
+截图来自更名前的 Android 16 模拟器 0.3.0 预览构建。文案与音频为合成测试样本，涂鸦通过画布操作生成。
 
-## 版本与升级
+## 安装小鱼笔记
 
-**本分支的 0.3.0 预览版仅供本地验证，尚未发布。** [已公开的 0.2.0 预览版](https://github.com/pygojrc/notes/releases/tag/v0.2.0) 使用当次 CI 的临时调试签名。系统已在隔离设备上拒绝用本次构建覆盖公开包。没有配置正式签名。本分支的 CI 只上传测试报告。
+[下载 Android 预览版 APK](https://github.com/pygojrc/notes/releases/download/v0.3.0/xiaoyu-notes-v0.3.0-preview.apk) · [v0.3.0 发布说明](https://github.com/pygojrc/notes/releases/tag/v0.3.0) · [迁移与实测记录](docs/XIAOYU_RELEASE.md)
 
-已安装公开 0.2.0 时，请保留原应用和数据，先在「设置 → 完整备份」把 ZIP 保存到可信位置。不要为升级而卸载或清除数据。在隔离设备上验证时，0.3.0 可读取原版完整备份。确认恢复将整体替换目标库。新格式无法回导到 0.2.0，请另存旧备份。不同构建变体使用各自的数据目录。
+版本为 0.3.0（版本码 3），最低支持 Android 10，安装包大小为 4,419,255 字节。预览包使用本机已有的调试签名。其他电脑或 CI 单独构建的 APK 可能使用不同证书，无法保证可以相互覆盖。下载后可核对 SHA-256。
+
+```text
+b855e75f21ede2a52fe06bfef398233bb782393713cf726dc9b4a712cbc80d1a
+```
+
+### 从岛笺迁移
+
+小鱼笔记 `dev.xiaoyu.notes.preview` 和[岛笺 0.2.0](https://github.com/pygojrc/notes/releases/tag/v0.2.0) `dev.islan.notes.preview` 可以同时安装。**不需要卸载岛笺。** 两款应用各自保存数据，安装后不会自动读取旧笔记。
+
+1. 在岛笺里等到「已保存」，打开「设置 → 完整备份」，把 ZIP 存到可信的本地目录。保留旧应用和这份备份。
+2. 安装小鱼笔记。如果小鱼笔记里已经有内容，请先另存一份完整备份。**恢复会整体替换小鱼笔记的内容。**
+3. 在小鱼笔记打开「设置 → 恢复备份」，选中岛笺导出的 ZIP，核对数量，再点「替换并恢复」。
+4. 核对笔记、文件夹、图片、历史和回收站。另行设置应用锁和权限。以后两边的改动互不影响，不会同步。
+
+备份 ZIP 是明文文件，请妥善保管。新功能产生的 v2 格式无法导回岛笺 0.2.0。
+
+**如果岛笺中有图片且备份恢复失败**，请保留原版及原始数据。Android 13 上复现过旧版首个附件压缩错误。见[旧版图片备份排查](docs/XIAOYU_RELEASE.md#旧版图片备份排查)，其中有经过测试的重新导出办法。小鱼笔记已修复相同写入问题。
 
 ## 新的编辑方式
 
@@ -40,7 +59,7 @@
 
 「设置 → 恢复备份」先校验文件，再展示计数。**确认后会整体替换本机内容**，需要保留的内容应先另存完整备份。只恢复来源可信的文件。应用锁、权限、外观等设备设置不随文件迁移。
 
-「导出 Markdown」用于阅读和迁出，包含当前笔记、归档、相关图片、涂鸦预览和音频。解压后保持图片和音频目录相对位置。若要导回岛笺，使用完整备份。单篇和整库都有容量边界，详见[文件格式与上限](docs/FORMAT.md)。整库超过备份上限时会报错，建议在达到上限前定期备份。
+「导出 Markdown」用于阅读和迁出，包含当前笔记、归档、相关图片、涂鸦预览和音频。解压后保持图片和音频目录相对位置。若要导回小鱼笔记，使用完整备份。单篇和整库都有容量边界，详见[文件格式与上限](docs/FORMAT.md)。整库超过备份上限时会报错，建议在达到上限前定期备份。
 
 ## 离线与隐私边界
 
@@ -50,7 +69,7 @@
 
 ## 从源码构建
 
-使用 JDK 21、Android SDK Platform 36、Build Tools 35.0.0 和 36.0.0、Platform Tools、最新版 Command-line Tools、Python 3，设置好 `ANDROID_HOME`。Gradle Wrapper 随仓库提供。在项目根目录执行以下命令。
+使用 JDK 17 或 21、Android SDK Platform 36、Build Tools 35.0.0 和 36.0.0、Platform Tools、最新版 Command-line Tools、Python 3，设置好 `ANDROID_HOME`。Gradle Wrapper 随仓库提供。在项目根目录执行以下命令。
 
 ```sh
 ./gradlew :app:assemblePreview
@@ -71,10 +90,17 @@ python3 tools/emulator_test.py --api 33 --port 5588
 python3 tools/emulator_test.py --api 36 --port 5590
 ```
 
+在两台全新模拟器上复测从旧预览包到新预览包的完整迁移。先执行上方预览版构建，并把 [0.2.0 公开 APK](https://github.com/pygojrc/notes/releases/download/v0.2.0/islan-notes-v0.2.0-preview.apk) 放到指定位置。脚本核对旧包摘要后自建合成样本，经系统文件选择器操作，不需要用户笔记。
+
+```sh
+python3 tools/emulator_test.py --api 33 --port 5592 --migrate-from .local/islan-notes-v0.2.0-preview.apk
+python3 tools/emulator_test.py --api 36 --port 5594 --migrate-from .local/islan-notes-v0.2.0-preview.apk
+```
+
 ## 工程入口
 
-[架构与数据契约](docs/ARCHITECTURE.md) · [验收断言](docs/ACCEPTANCE.md) · [0.3 契约](docs/ISLAN_03.md) · [实测结果与限制](docs/VERIFICATION_03.md) · [工作记录](.agents/status/) · [文档索引](.agents/docs/meta.md) · [许可证](LICENSE)
+[架构与数据契约](docs/ARCHITECTURE.md) · [验收断言](docs/ACCEPTANCE.md) · [0.3 契约](docs/ISLAN_03.md) · [实测结果与限制](docs/XIAOYU_RELEASE.md) · [工作记录](.agents/status/) · [文档索引](.agents/docs/meta.md) · [许可证](LICENSE)
 
 离线 OCR 尚未实现。
 
-文档 versionCode 2 · 更新 2026-12-27 05:57:08 +08:00 · Git 核验基线 8d3e8e5 · 关联 Android 0.3.0
+文档 versionCode 3 · 更新 2026-12-27 06:33:48 +08:00 · Git 核验基线 f7c8c41 · 关联 Android 0.3.0
