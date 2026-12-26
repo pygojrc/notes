@@ -54,7 +54,18 @@ class NoteEditorTest {
     }
 
     private fun click(name: String) {
-        rule.onNodeWithContentDescription(name).performScrollTo().performClick()
+        val button = rule.onNodeWithContentDescription(name).performScrollTo()
+        var bounds = button.fetchSemanticsNode().boundsInWindow
+        var since = android.os.SystemClock.uptimeMillis()
+        rule.waitUntil(5000) {
+            val current = button.fetchSemanticsNode().boundsInWindow
+            if (current != bounds) {
+                bounds = current
+                since = android.os.SystemClock.uptimeMillis()
+            }
+            !current.isEmpty && android.os.SystemClock.uptimeMillis() - since >= 250
+        }
+        button.performClick()
         rule.waitForIdle()
     }
 

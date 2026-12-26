@@ -57,6 +57,7 @@ class ManagementTest {
         try {
             visible(title)
             rule.onNodeWithText(title).performClick()
+            rule.waitUntil(6000) { rule.onAllNodesWithContentDescription("笔记选项").fetchSemanticsNodes().size == 1 }
             tap("笔记选项")
             rule.onNodeWithText("置顶").performClick()
             tap("笔记选项")
