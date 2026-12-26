@@ -66,7 +66,6 @@ interface NotesDao {
           AND (:folder IS NULL OR folderId=:folder)
           AND (NOT :unfiled OR folderId IS NULL)
           AND (NOT :favorite OR favorite=1)
-          AND (:sort!='RECENT' OR openedAt>0)
           AND (:type=0 OR (typeBits & :type) != 0)
           AND (:tag IS NULL OR instr(char(31)||labels||char(31),char(31)||:tag||char(31))>0)
           AND (:term='' OR instr(lower(title),lower(:term))>0 OR instr(lower(search),lower(:term))>0)
@@ -85,6 +84,9 @@ interface NotesDao {
 
     @Query("SELECT id,title,body,'' AS search,folderId,color,pinned,archived,createdAt,updatedAt,deletedAt,images,tasks,completed,reminderAt,favorite,labels,openedAt,typeBits FROM notes ORDER BY id")
     suspend fun notes(): List<NoteRow>
+
+    @Query("SELECT DISTINCT labels FROM notes WHERE labels != ''")
+    fun labels(): Flow<List<String>>
 
     @Query("SELECT * FROM folders ORDER BY name COLLATE NOCASE, id")
     fun folders(): Flow<List<FolderRow>>

@@ -12,6 +12,7 @@ import androidx.compose.ui.*
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.*
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.*
@@ -47,6 +48,8 @@ fun Panels(activity: MainActivity, vm: Notebook, launch: (FileAction) -> Unit, p
     val sheet = vm.sheet
     if (sheet != null) {
         val title = when (sheet) {
+            Sheet.FILTER -> "筛选笔记"
+            Sheet.LABELS -> if (vm.editor == null) "批量添加标签" else "编辑标签"
             Sheet.SETTINGS -> "设置"
             Sheet.SORT -> "排序方式"
             Sheet.FOLDERS -> "我的笔记"
@@ -64,11 +67,13 @@ fun Panels(activity: MainActivity, vm: Notebook, launch: (FileAction) -> Unit, p
             } else {
                 Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(bottom = 22.dp)) {
                     when (sheet) {
+                        Sheet.FILTER -> Filters(vm)
+                        Sheet.LABELS -> LabelEditor(vm)
                         Sheet.SETTINGS -> Settings(activity, vm, launch)
                         Sheet.FOLDERS, Sheet.MOVE -> Folders(vm, sheet == Sheet.MOVE)
                         Sheet.ACTIONS -> Actions(vm)
                         Sheet.SORT -> {
-                            val labels = mapOf(Order.UPDATED to "最近修改", Order.CREATED to "最近创建", Order.TITLE to "标题顺序")
+                            val labels = mapOf(Order.UPDATED to "最近修改", Order.CREATED to "最近创建", Order.TITLE to "标题顺序", Order.RECENT to "最近使用")
                             labels.forEach { (key, name) ->
                                 Option(name, active = key == vm.query.order) { vm.filter(vm.query.copy(order = key)) }
                             }
@@ -110,7 +115,7 @@ fun Panels(activity: MainActivity, vm: Notebook, launch: (FileAction) -> Unit, p
     vm.prepared?.let { prepared ->
         val data = prepared.snapshot
         AlertDialog(onDismissRequest = { vm.finishRestore(false) }, title = { Text("确认替换全部本机数据") },
-            text = { Text("校验通过，共 ${data.notes.size} 条笔记（含回收站）、${data.folders.size} 个文件夹、${data.history.size} 个历史版本和 ${data.blobs.size} 张图片。恢复后将覆盖现有内容，建议先导出当前备份。") },
+            text = { Text("校验通过，共 ${data.notes.size} 条笔记（含回收站）、${data.folders.size} 个文件夹、${data.history.size} 个历史版本和 ${data.blobs.size} 个附件。恢复后将覆盖现有内容，建议先导出当前备份。") },
             confirmButton = { TextButton({ vm.finishRestore(true) }) { Text("替换并恢复", color = MaterialTheme.colorScheme.error) } },
             dismissButton = { TextButton({ vm.finishRestore(false) }) { Text("保留现有数据") } })
     }
@@ -162,9 +167,9 @@ private fun Settings(activity: MainActivity, vm: Notebook, launch: (FileAction) 
         }
     }
     HorizontalDivider(Modifier.padding(horizontal = 22.dp, vertical = 10.dp))
-    Option("完整备份", Glyph.Save, "明文 ZIP，包含回收站、版本和图片") { launch(FileAction.BACKUP) }
+    Option("完整备份", Glyph.Save, "明文 ZIP，包含回收站、版本和全部附件") { launch(FileAction.BACKUP) }
     Option("恢复备份", Glyph.Upload, "先校验，再确认是否替换本机内容") { launch(FileAction.RESTORE) }
-    Option("导出 Markdown", Glyph.Page, "打包当前笔记与归档，附带图片") { launch(FileAction.MARKDOWN) }
+    Option("导出 Markdown", Glyph.Page, "打包当前笔记与归档，附带媒体文件") { launch(FileAction.MARKDOWN) }
     Text("岛笺仅使用本机存储。请妥善保管导出文件。", Modifier.padding(22.dp),
         fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
 }
@@ -188,12 +193,28 @@ private fun Folders(vm: Notebook, move: Boolean) {
         HorizontalDivider(Modifier.padding(horizontal = 20.dp))
     }
     Option("新建文件夹", Glyph.Folder) { edit = Folder(name = "") }
-    folders.forEach { folder ->
-        Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+    val tree = remember(folders) {
+        val children = folders.groupBy { it.parentId }
+        buildList<Pair<Folder,Int>> {
+            fun visit(id: String?, level: Int) {
+                children[id].orEmpty().forEach { item ->
+                    add(item to level)
+                    visit(item.id, level + 1)
+                }
+            }
+            visit(null, 0)
+        }
+    }
+    tree.forEach { (folder, level) ->
+        Row(Modifier.fillMaxWidth().padding(start = (12 + minOf(level,5)*12).dp, end = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+            if (level > 0) Text(if (level > 5) "↳ $level" else "↳", color = MaterialTheme.colorScheme.primary)
             Text(folder.name, Modifier.weight(1f).clickable {
                 if (move) vm.change(Change.Move(folder.id)) else vm.filter(Query(folderId = folder.id, order = query.order))
             }.padding(horizontal = 10.dp, vertical = 16.dp), maxLines = 2, overflow = TextOverflow.Ellipsis)
             if (!move) {
+                if (level < 15) IconButton({ edit = Folder(name = "", parentId = folder.id) }) {
+                    Icon(Icons.Default.Add, "新建子文件夹${folder.name}")
+                }
                 IconButton({ edit = folder }) { Icon(Icons.Default.Edit, "重命名${folder.name}") }
                 IconButton({ vm.deleteFolder(folder) }) { Icon(Icons.Default.Delete, "删除${folder.name}") }
             }
@@ -202,7 +223,7 @@ private fun Folders(vm: Notebook, move: Boolean) {
     edit?.let { folder ->
         var name by remember(folder.id) { mutableStateOf(folder.name) }
         AlertDialog(onDismissRequest = { edit = null }, title = { Text(if (folder.name.isEmpty()) "新建文件夹" else "重命名") },
-            text = { OutlinedTextField(name, { if (it.length <= 100) name = it }, label = { Text("文件夹名称") }, singleLine = true) },
+            text = { OutlinedTextField(name, { if (it.length <= 100) name = it }, Modifier.testTag("folder-name"), label = { Text("文件夹名称") }, singleLine = true) },
             confirmButton = { TextButton({ vm.putFolder(folder.copy(name = name)); edit = null }, enabled = name.isNotBlank()) { Text("保存") } },
             dismissButton = { TextButton({ edit = null }) { Text("取消") } })
     }
@@ -218,5 +239,43 @@ private fun Actions(vm: Notebook) {
     Option("移动到文件夹", Glyph.Folder) { vm.sheet = Sheet.MOVE }
     Option("纸张颜色", Glyph.Colors) { vm.sheet = Sheet.COLOR }
     Option(if (archived) "移出归档" else "归档", Glyph.Archive) { vm.change(Change.Archive(!archived)) }
+    val favorite = open?.favorite ?: notes.filter { it.id in vm.selection }.all { it.favorite }
+    Option(if (favorite) "取消收藏" else "收藏") { vm.change(Change.Favorite(!favorite)) }
+    Option(if (open == null) "添加标签" else "编辑标签", info = open?.tags?.joinToString("  ") { "#$it" }?.ifEmpty { null }) {
+        vm.sheet = Sheet.LABELS
+    }
     Option("移入回收站", Glyph.History) { vm.discard() }
+}
+
+@Composable
+private fun LabelEditor(vm: Notebook) {
+    val open = vm.editor?.draft
+    var value by remember { mutableStateOf(open?.tags.orEmpty().joinToString("，")) }
+    val tags = value.split('，', ',', '、').map { it.trim().removePrefix("#").trim() }.filter { it.isNotBlank() }.distinct()
+    val error = runCatching { validateTags(tags) }.exceptionOrNull()?.message
+    Column(Modifier.padding(horizontal = 22.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+        OutlinedTextField(value, { if (it.length <= 700) value = it }, Modifier.fillMaxWidth().testTag("label-input"),
+            label = { Text("用逗号分隔多个标签") }, isError = error != null, maxLines = 4,
+            supportingText = { Text(error ?: "最多 20 个，每个不超过 32 个字符") })
+        Button({ vm.change(Change.Labels(tags, add = open == null)) }, enabled = error == null && (open != null || tags.isNotEmpty())) {
+            Text("保存标签")
+        }
+    }
+}
+
+@Composable
+private fun Filters(vm: Notebook) {
+    val labels by vm.labels.collectAsStateWithLifecycle()
+    val q = vm.query
+    Option("清除筛选") { vm.filter(q.copy(tag = null, favorite = false, unfiled = false, type = ContentFilter.ALL)) }
+    Option("仅收藏", active = q.favorite) { vm.filter(q.copy(favorite = !q.favorite)) }
+    Option("未分类", active = q.unfiled) { vm.filter(q.copy(folderId = null, unfiled = !q.unfiled)) }
+    HorizontalDivider()
+    ContentFilter.entries.forEach { type ->
+        Option(type.label, active = q.type == type) { vm.filter(q.copy(type = type)) }
+    }
+    if (labels.isNotEmpty()) HorizontalDivider()
+    labels.forEach { value ->
+        Option("#$value", active = q.tag == value) { vm.filter(q.copy(tag = value.takeIf { q.tag != value })) }
+    }
 }

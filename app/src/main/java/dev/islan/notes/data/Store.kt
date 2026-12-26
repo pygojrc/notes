@@ -30,6 +30,7 @@ data class Summary(
 
 interface Store : Closeable {
     fun watch(query: Query): Flow<List<Summary>>
+    fun labels(): Flow<List<String>>
     fun folders(): Flow<List<Folder>>
     suspend fun markOpened(id: String, time: Long)
     suspend fun get(id: String): Note?

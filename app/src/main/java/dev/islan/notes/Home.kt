@@ -63,13 +63,26 @@ fun Home(vm: Notebook) {
                     IconButton({ vm.sheet = Sheet.SETTINGS }) { Icon(Icons.Default.Settings, "设置") }
                 }
             }
-            if (!select) SearchBar(query.search, { vm.filter(query.copy(search = it)) }) { vm.sheet = Sheet.SORT }
+            if (!select) {
+                SearchBar(query.search, { vm.filter(query.copy(search = it)) }, { vm.sheet = Sheet.FILTER }) { vm.sheet = Sheet.SORT }
+                val filters = listOfNotNull(
+                    "仅收藏".takeIf { query.favorite }, "未分类".takeIf { query.unfiled },
+                    query.type.label.takeIf { query.type != ContentFilter.ALL }, query.tag?.let { "#$it" }
+                )
+                if (filters.isNotEmpty()) {
+                    TextButton({ vm.filter(query.copy(tag = null, favorite = false, unfiled = false, type = ContentFilter.ALL)) },
+                        Modifier.padding(horizontal = 12.dp)) {
+                        Text(filters.joinToString(" · "), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        Icon(Icons.Default.Close, "清除筛选", Modifier.size(18.dp))
+                    }
+                }
+            }
             if (query.shelf == Shelf.ACTIVE && folders.isNotEmpty() && !select) {
                 Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 18.dp),
                     horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    FilterChip(query.folderId == null, { vm.filter(query.copy(folderId = null)) }, label = { Text("全部") })
+                    FilterChip(query.folderId == null && !query.unfiled, { vm.filter(query.copy(folderId = null, unfiled = false)) }, label = { Text("全部") })
                     folders.forEach { folder ->
-                        FilterChip(query.folderId == folder.id, { vm.filter(query.copy(folderId = folder.id)) },
+                        FilterChip(query.folderId == folder.id, { vm.filter(query.copy(folderId = folder.id, unfiled = false)) },
                             label = { Text(folder.name, Modifier.widthIn(max = 140.dp), maxLines = 1, overflow = TextOverflow.Ellipsis) })
                     }
                 }
@@ -100,19 +113,36 @@ fun Home(vm: Notebook) {
             }
         }
         if (!select && query.shelf == Shelf.ACTIVE && vm.readFailure == null) {
-            ExtendedFloatingActionButton(
+            Row(Modifier.align(Alignment.BottomEnd).padding(end = 22.dp, bottom = 22.dp),
+                horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
+                FloatingActionButton({ vm.navigate(Entry(null, true, mind = true)) },
+                    Modifier.semantics { contentDescription = "新建思维笔记" },
+                    shape = RoundedCornerShape(22.dp), containerColor = colors.secondaryContainer) {
+                    val tint = colors.onSecondaryContainer
+                    Canvas(Modifier.size(28.dp)) {
+                        val origin = Offset(size.width * .2f, center.y)
+                        for (ratio in listOf(.18f, .5f, .82f)) {
+                            val end = Offset(.8f * size.width, ratio * size.height)
+                            drawLine(tint, origin, end, 1.7.dp.toPx())
+                            drawCircle(tint, 2.6.dp.toPx(), end)
+                        }
+                        drawCircle(tint, 3.8.dp.toPx(), origin)
+                    }
+                }
+                ExtendedFloatingActionButton(
                 onClick = { vm.navigate(Entry(null, true)) },
-                modifier = Modifier.align(Alignment.BottomEnd).padding(end = 22.dp, bottom = 22.dp)
+                modifier = Modifier
                     .semantics { contentDescription = "新建笔记" },
                 containerColor = colors.primary, contentColor = colors.onPrimary,
                 shape = RoundedCornerShape(22.dp), icon = { Icon(Icons.Default.Add, null) }, text = { Text("写笔记", fontSize = 16.sp) }
-            )
+                )
+            }
         }
     }
 }
 
 @Composable
-private fun SearchBar(text: String, onChange: (String) -> Unit, sort: () -> Unit) {
+private fun SearchBar(text: String, onChange: (String) -> Unit, filter: () -> Unit, sort: () -> Unit) {
     Row(Modifier.padding(horizontal = 16.dp, vertical = 12.dp).fillMaxWidth()
         .clip(RoundedCornerShape(18.dp)).background(colors.surfaceContainer).padding(start = 16.dp, end = 4.dp),
         verticalAlignment = Alignment.CenterVertically) {
@@ -126,6 +156,16 @@ private fun SearchBar(text: String, onChange: (String) -> Unit, sort: () -> Unit
                 }
             })
         if (text.isNotEmpty()) IconButton({ onChange("") }) { Icon(Icons.Default.Close, "清空搜索") }
+        IconButton(filter) {
+            val tint = colors.onSurfaceVariant
+            Canvas(Modifier.size(22.dp).semantics { contentDescription = "筛选笔记" }) {
+                repeat(3) {
+                    val y = size.height * (.22f + .28f * it)
+                    val d = size.width * (.4f - .14f * it)
+                    drawLine(tint, Offset(center.x-d,y), Offset(center.x+d,y), 2.dp.toPx(), StrokeCap.Round)
+                }
+            }
+        }
         GlyphButton(Glyph.Sort, "排序", sort)
     }
 }
@@ -141,9 +181,15 @@ private fun NoteCard(
         .combinedClickable(onClick = onClick, onLongClick = onHold, onLongClickLabel = "选择笔记")
         .padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-            val label = note.title.ifBlank { note.preview.lineSequence().firstOrNull { it.isNotBlank() } ?: if (note.images > 0) "图片笔记" else "无标题" }
+            val label = note.title.ifBlank { note.preview.lineSequence().firstOrNull { it.isNotBlank() } ?: when {
+                note.typeBits and 8 != 0 -> "录音笔记"
+                note.typeBits and 4 != 0 -> "涂鸦笔记"
+                note.images > 0 -> "图片笔记"
+                else -> "无标题"
+            } }
             Text(label, Modifier.weight(1f), fontSize = 17.sp, fontWeight = FontWeight.SemiBold,
                 lineHeight = 25.sp, maxLines = 2, overflow = TextOverflow.Ellipsis)
+            if (note.favorite) Icon(Icons.Default.Star, "已收藏", Modifier.size(18.dp), colors.tertiary)
             if (selected) Icon(Icons.Default.Check, "已选", tint = colors.primary, modifier = Modifier.size(18.dp))
             else if (note.pinned) Symbol(Glyph.Pin, Modifier.size(18.dp), "已置顶", colors.primary)
         }
@@ -161,13 +207,21 @@ private fun NoteCard(
                 if (folder != null) Text(folder, color = colors.primary, maxLines = 1, overflow = TextOverflow.Ellipsis, fontSize = 12.sp)
             }
         }
+        val details = buildList {
+            if (note.typeBits and 4 != 0) add("涂鸦")
+            if (note.typeBits and 8 != 0) add("录音")
+            if (note.typeBits and 16 != 0) add("思维笔记")
+            if (note.labels.isNotEmpty()) addAll(note.labels.split('\u001f').map { "#$it" })
+        }
+        if (details.isNotEmpty()) Text(details.joinToString("  "), color = colors.primary, fontSize = 12.sp,
+            maxLines = 1, overflow = TextOverflow.Ellipsis)
         Text(dateLabel(note.updatedAt), fontSize = 12.sp, color = colors.onSurfaceVariant)
     }
 }
 
 @Composable
 private fun EmptyNotes(query: Query) {
-    val search = query.search.isNotEmpty()
+    val search = query.search.isNotEmpty() || query.tag != null || query.type != ContentFilter.ALL || query.favorite || query.unfiled
     val title = when {
         search -> "没有找到相关笔记"
         query.shelf == Shelf.TRASH -> "回收站是空的"
@@ -203,10 +257,10 @@ private fun EmptyNotes(query: Query) {
         Text(title, fontSize = 21.sp, fontWeight = FontWeight.SemiBold)
         Spacer(Modifier.height(8.dp))
         Text(when {
-            search -> "试试更短的关键词"
+            search -> "试试更短的关键词或清除筛选"
             query.shelf == Shelf.TRASH -> "移入后会保留，直至你永久删除"
             query.shelf == Shelf.ARCHIVED -> "长按笔记，选择归档"
-            else -> "文字、清单和图片，都保存在本机"
+            else -> "点右下角写笔记，或用左侧按钮画导图"
         }, color = colors.onSurfaceVariant, fontSize = 14.sp)
     }
 }

@@ -59,6 +59,7 @@ private class RoomStore(private val db: NotesDatabase) : Store {
 
     override fun watch(query: Query) = dao.watch(query.shelf.name, query.folderId, query.search, query.order.name,
         query.unfiled, query.favorite, query.type.bit, query.tag)
+    override fun labels() = dao.labels().map { rows -> rows.flatMap { it.split('\u001f') }.distinct().sorted() }
     override fun folders() = dao.folders().map { rows -> rows.map { it.model() } }
     override suspend fun markOpened(id: String, time: Long) = dao.markOpened(id,time)
     override suspend fun get(id: String) = dao.get(id)?.model()

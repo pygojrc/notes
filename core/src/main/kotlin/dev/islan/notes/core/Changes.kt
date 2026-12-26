@@ -1,6 +1,8 @@
 package dev.islan.notes.core
 
 sealed interface Change {
+    data class Favorite(val value: Boolean) : Change
+    data class Labels(val value: List<String>, val add: Boolean = false) : Change
     data class Pin(val value: Boolean) : Change
     data class Paint(val value: Int) : Change
     data class Move(val folder: String?) : Change
@@ -10,6 +12,8 @@ sealed interface Change {
 }
 
 fun Note.applyChange(change: Change, now: Long): Note = when (change) {
+    is Change.Favorite -> copy(favorite = change.value)
+    is Change.Labels -> copy(tags = (if (change.add) (tags + change.value).distinct() else change.value).also(::validateTags))
     is Change.Pin -> copy(pinned = change.value)
     is Change.Archive -> copy(archived = change.value)
     is Change.Paint -> {

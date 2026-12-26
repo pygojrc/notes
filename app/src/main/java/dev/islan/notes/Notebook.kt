@@ -14,11 +14,11 @@ import kotlinx.coroutines.*
 import kotlinx.coroutines.flow.*
 import kotlinx.serialization.SerializationException
 
-enum class Sheet { SETTINGS, FOLDERS, MOVE, COLOR, ACTIONS, HISTORY, REMINDER, SORT }
+enum class Sheet { SETTINGS, FOLDERS, MOVE, COLOR, ACTIONS, HISTORY, REMINDER, SORT, FILTER, LABELS }
 enum class FileAction { IMAGE, BACKUP, MARKDOWN, RESTORE }
 enum class Appearance(val label: String) { SYSTEM("跟随系统"), LIGHT("浅色"), DARK("深色") }
 data class Confirm(val title: String, val message: String, val action: String, val perform: () -> Unit)
-data class Entry(val id: String?, val create: Boolean)
+data class Entry(val id: String?, val create: Boolean, val mind: Boolean = false)
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class Notebook(application: Application) : AndroidViewModel(application) {
@@ -65,6 +65,9 @@ class Notebook(application: Application) : AndroidViewModel(application) {
             }.catch { readError() }
         }
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
+
+    val labels = retryCount.flatMapLatest { db.labels().catch { readError() } }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
 
     val folders = retryCount.flatMapLatest { db.folders().catch { readError() } }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
@@ -135,10 +138,16 @@ class Notebook(application: Application) : AndroidViewModel(application) {
 
     fun navigate(request: Entry) = task {
         if (editor?.flush() == false) return@task
+        val time = System.currentTimeMillis()
         val next = when {
-            request.create -> Note(folderId = query.folderId.takeIf { query.shelf == Shelf.ACTIVE })
-            request.id != null -> withContext(Dispatchers.IO) { db.get(request.id) }
-                ?.takeIf { it.deletedAt == null } ?: run {
+            request.create -> Note(
+                folderId = query.folderId.takeIf { query.shelf == Shelf.ACTIVE }, openedAt = time,
+                tags = listOfNotNull(query.tag), favorite = query.favorite,
+                document = if (request.mind) Document(blocks = listOf(Block(kind = Kind.MIND, text = "中心主题"))) else Document()
+            )
+            request.id != null -> withContext(Dispatchers.IO) {
+                db.get(request.id)?.takeIf { it.deletedAt == null }?.also { db.markOpened(it.id, time) }?.copy(openedAt = time)
+            } ?: run {
                     message = "这条笔记已被移除"
                     return@task
                 }
@@ -176,7 +185,7 @@ class Notebook(application: Application) : AndroidViewModel(application) {
 
     fun deleteFolder(folder: Folder) {
         sheet = null
-        confirm = Confirm("删除文件夹", "“${folder.name}”中的笔记会保留并移出该文件夹。", "确认删除") {
+        confirm = Confirm("删除文件夹", "“${folder.name}”中的笔记将移出文件夹，直接子目录将转到顶层。", "确认删除") {
             task {
                 db.dropFolder(folder.id)
                 if (query.folderId == folder.id) filter(query.copy(folderId = null))

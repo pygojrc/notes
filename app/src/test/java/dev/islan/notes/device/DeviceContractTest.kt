@@ -101,8 +101,11 @@ class DeviceContractTest {
         assertTrue("android.intent.action.BOOT_COMPLETED" in names)
         assertTrue("android.intent.action.MY_PACKAGE_REPLACED" in names)
         assertTrue("android.appwidget.action.APPWIDGET_UPDATE" in names)
+        val microphone = manifest.getElementsByTagName("uses-feature").item(0) as Element
+        assertEquals("android.hardware.microphone", microphone.getAttribute("android:name"))
+        assertEquals("false", microphone.getAttribute("android:required"))
         val permissions = manifest.getElementsByTagName("uses-permission")
-        assertEquals(setOf("android.permission.POST_NOTIFICATIONS", "android.permission.RECEIVE_BOOT_COMPLETED"),
+        assertEquals(setOf("android.permission.POST_NOTIFICATIONS", "android.permission.RECEIVE_BOOT_COMPLETED", "android.permission.RECORD_AUDIO"),
             (0 until permissions.length).map { (permissions.item(it) as Element).getAttribute("android:name") }.toSet())
     }
 
