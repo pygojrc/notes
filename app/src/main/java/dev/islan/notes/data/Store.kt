@@ -21,12 +21,17 @@ data class Summary(
     val reminderAt: Long?,
     val images: Int,
     val tasks: Int,
-    val completed: Int
+    val completed: Int,
+    val favorite: Boolean,
+    val labels: String,
+    val openedAt: Long,
+    val typeBits: Int
 )
 
 interface Store : Closeable {
     fun watch(query: Query): Flow<List<Summary>>
     fun folders(): Flow<List<Folder>>
+    suspend fun markOpened(id: String, time: Long)
     suspend fun get(id: String): Note?
     suspend fun save(note: Note, checkpoint: Boolean)
     suspend fun batch(ids: Set<String>, change: Change)

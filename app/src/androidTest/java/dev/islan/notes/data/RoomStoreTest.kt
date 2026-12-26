@@ -19,6 +19,36 @@ class RoomStoreTest {
         }
     }
 
+    @Test fun folderHierarchyAndCycle() = isolated {
+        val parent = Folder(name = "旅行")
+        val nested = Folder(name = "海边", parentId = parent.id)
+        putFolder(parent)
+        putFolder(nested)
+        assertTrue(runCatching { putFolder(parent.copy(parentId = nested.id)) }.isFailure)
+        assertEquals(nested, folders().first().single { it.id == nested.id })
+        dropFolder(parent.id)
+        assertNull(folders().first().single().parentId)
+    }
+
+    @Test fun tagsFavoritesRecentAndContentFilter() = isolated {
+        val folder = Folder(name = "测试")
+        putFolder(folder)
+        val first = Note(title = "收藏", favorite = true, tags = listOf("旅行","摄影"), openedAt = 22, updatedAt = 2,
+            document = Document(blocks = listOf(Block(kind = Kind.MIND, text = "南岸山路"))))
+        val second = Note(title = "同名", folderId = folder.id, tags = listOf("旅行家"), openedAt = 12, updatedAt = 5)
+        save(first,false)
+        save(second,false)
+        assertEquals(first,get(first.id))
+        assertEquals(listOf(first.id,second.id),watch(Query(order=Order.RECENT)).first().map { it.id })
+        for (query in listOf(Query(favorite=true),Query(tag="旅行"),Query(unfiled=true),Query(type=ContentFilter.MIND),Query(search="岸山",tag="摄影"))) {
+            assertEquals(first.id,watch(query).first().single().id)
+        }
+        assertEquals(second.id,watch(Query(type=ContentFilter.TEXT)).first().single().id)
+        val before = snapshot()
+        replace(before)
+        assertEquals(before,snapshot())
+    }
+
     @Test fun literalSearchAndOrder() = isolated {
         val alpha = Note(title = "Alpha", createdAt = 2, updatedAt = 7)
         val beta = Note(title = "Beta", createdAt = 4, updatedAt = 6, document = Document(

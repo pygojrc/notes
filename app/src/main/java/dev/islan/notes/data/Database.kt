@@ -4,7 +4,7 @@ import androidx.room.*
 import kotlinx.coroutines.flow.Flow
 
 @Entity(tableName = "folders", indices = [Index("name", unique = true)])
-data class FolderRow(@PrimaryKey val id: String, val name: String)
+data class FolderRow(@PrimaryKey val id: String, val name: String, val parentId: String?)
 
 @Entity(
     tableName = "notes",
@@ -29,7 +29,11 @@ data class NoteRow(
     val images: Int,
     val tasks: Int,
     val completed: Int,
-    val reminderAt: Long?
+    val reminderAt: Long?,
+    @ColumnInfo(defaultValue = "0") val favorite: Boolean,
+    @ColumnInfo(defaultValue = "''") val labels: String,
+    @ColumnInfo(defaultValue = "0") val openedAt: Long,
+    @ColumnInfo(defaultValue = "0") val typeBits: Int
 )
 
 @Entity(
@@ -55,26 +59,31 @@ data class BlobRow(@PrimaryKey val hash: String, val size: Long, val mime: Strin
 interface NotesDao {
     @Query("""
         SELECT id, title, substr(search,1,180) AS preview, pinned, color, folderId, updatedAt,
-               reminderAt, images, tasks, completed
+               reminderAt, images, tasks, completed, favorite, labels, openedAt, typeBits
         FROM notes
         WHERE ((:shelf = 'TRASH' AND deletedAt IS NOT NULL)
              OR (deletedAt IS NULL AND archived = (:shelf = 'ARCHIVED') AND :shelf != 'TRASH'))
           AND (:folder IS NULL OR folderId=:folder)
+          AND (NOT :unfiled OR folderId IS NULL)
+          AND (NOT :favorite OR favorite=1)
+          AND (:sort!='RECENT' OR openedAt>0)
+          AND (:type=0 OR (typeBits & :type) != 0)
+          AND (:tag IS NULL OR instr(char(31)||labels||char(31),char(31)||:tag||char(31))>0)
           AND (:term='' OR instr(lower(title),lower(:term))>0 OR instr(lower(search),lower(:term))>0)
-        ORDER BY pinned DESC,
+        ORDER BY CASE WHEN :sort='RECENT' THEN openedAt END DESC, pinned DESC,
             CASE WHEN :sort='TITLE' THEN title END COLLATE NOCASE,
             CASE WHEN :sort='CREATED' THEN createdAt ELSE updatedAt END DESC,
             id
     """)
-    fun watch(shelf: String, folder: String?, term: String, sort: String): Flow<List<Summary>>
+    fun watch(shelf: String, folder: String?, term: String, sort: String, unfiled: Boolean, favorite: Boolean, type: Int, tag: String?): Flow<List<Summary>>
 
     @Query("SELECT id,reminderAt,deletedAt FROM notes WHERE reminderAt IS NOT NULL AND deletedAt IS NULL")
     suspend fun reminders(): List<ReminderRow>
 
-    @Query("SELECT id,title,body,'' AS search,folderId,color,pinned,archived,createdAt,updatedAt,deletedAt,images,tasks,completed,reminderAt FROM notes WHERE id=:id")
+    @Query("SELECT id,title,body,'' AS search,folderId,color,pinned,archived,createdAt,updatedAt,deletedAt,images,tasks,completed,reminderAt,favorite,labels,openedAt,typeBits FROM notes WHERE id=:id")
     suspend fun get(id: String): NoteRow?
 
-    @Query("SELECT id,title,body,'' AS search,folderId,color,pinned,archived,createdAt,updatedAt,deletedAt,images,tasks,completed,reminderAt FROM notes ORDER BY id")
+    @Query("SELECT id,title,body,'' AS search,folderId,color,pinned,archived,createdAt,updatedAt,deletedAt,images,tasks,completed,reminderAt,favorite,labels,openedAt,typeBits FROM notes ORDER BY id")
     suspend fun notes(): List<NoteRow>
 
     @Query("SELECT * FROM folders ORDER BY name COLLATE NOCASE, id")
@@ -106,6 +115,12 @@ interface NotesDao {
     @Query("DELETE FROM notes WHERE id=:id AND deletedAt IS NOT NULL")
     suspend fun purge(id: String)
 
+    @Query("UPDATE notes SET openedAt=:time WHERE id=:id")
+    suspend fun markOpened(id: String, time: Long)
+
+    @Query("UPDATE folders SET parentId=NULL WHERE parentId=:id")
+    suspend fun promoteChildren(id: String)
+
     @Query("DELETE FROM folders WHERE id=:id")
     suspend fun removeFolder(id: String)
 
@@ -114,7 +129,7 @@ interface NotesDao {
     @Query("DELETE FROM folders") suspend fun deleteFolders()
 }
 
-@Database(entities = [NoteRow::class, FolderRow::class, RevisionRow::class, BlobRow::class], version = 2)
+@Database(entities = [NoteRow::class, FolderRow::class, RevisionRow::class, BlobRow::class], version = 3)
 abstract class NotesDatabase : RoomDatabase() {
     abstract fun dao(): NotesDao
 }

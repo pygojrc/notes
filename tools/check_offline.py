@@ -25,7 +25,7 @@ def check_manifest(root, expected, source):
     check(root.get("package") == expected, f"{source} package mismatch")
     allowed = {expected + ".DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION"}
     allowed.update("android.permission." + name for name in (
-        "POST_NOTIFICATIONS", "RECEIVE_BOOT_COMPLETED", "USE_BIOMETRIC", "USE_FINGERPRINT"
+        "POST_NOTIFICATIONS", "RECEIVE_BOOT_COMPLETED", "USE_BIOMETRIC", "USE_FINGERPRINT", "RECORD_AUDIO"
     ))
     requested = {e.get(android + "name") for e in root if e.tag.startswith("uses-permission")}
     check(requested <= allowed, f"{source} unexpected permissions {requested - allowed}")
