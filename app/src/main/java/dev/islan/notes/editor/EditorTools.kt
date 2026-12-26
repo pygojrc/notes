@@ -38,35 +38,38 @@ internal fun EditorTools(
     onTool: (Tool) -> Unit
 ) {
     Surface(color = MaterialTheme.colorScheme.surfaceContainerLow, tonalElevation = 1.dp) {
-        Row(
-            Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(vertical = 4.dp),
-            horizontalArrangement = Arrangement.Center,
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Tool.entries.forEach { tool ->
-                if (tool == Tool.BOLD || tool == Tool.UNDO) {
-                    VerticalDivider(Modifier.height(20.dp), color = MaterialTheme.colorScheme.outlineVariant)
-                }
-                val enabled = when (tool) {
-                    Tool.UNDO -> canUndo
-                    Tool.REDO -> canRedo
-                    else -> tool.style == null || styles != null
-                }
-                val active = tool.style != null && styles?.contains(tool.style) == true
-                IconButton(
-                    onClick = { onTool(tool) },
-                    enabled = enabled,
-                    modifier = Modifier.size(48.dp).semantics { contentDescription = tool.description },
-                    shape = RoundedCornerShape(14.dp),
-                    colors = if (active) IconButtonDefaults.filledIconButtonColors()
-                    else IconButtonDefaults.iconButtonColors()
-                ) {
-                    when (tool) {
-                        Tool.BOLD -> Text("B", fontWeight = FontWeight.ExtraBold, fontSize = 20.sp)
-                        Tool.ITALIC -> Text("I", fontStyle = FontStyle.Italic, fontSize = 20.sp, fontWeight = FontWeight.Medium)
-                        Tool.UNDERLINE -> Text("U", textDecoration = TextDecoration.Underline, fontSize = 18.sp)
-                        Tool.PARAGRAPH -> Text("¶", fontSize = 21.sp)
-                        else -> ToolGlyph(tool)
+        BoxWithConstraints(Modifier.fillMaxWidth()) {
+            val keyWidth = ((maxWidth - 4.dp) / Tool.entries.size).coerceIn(39.dp, 48.dp)
+            Row(
+                Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(vertical = 4.dp),
+                horizontalArrangement = Arrangement.Center,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Tool.entries.forEach { tool ->
+                    if (tool == Tool.BOLD || tool == Tool.UNDO) {
+                        VerticalDivider(Modifier.height(20.dp), color = MaterialTheme.colorScheme.outlineVariant)
+                    }
+                    val enabled = when (tool) {
+                        Tool.UNDO -> canUndo
+                        Tool.REDO -> canRedo
+                        else -> tool.style == null || styles != null
+                    }
+                    val active = tool.style != null && styles?.contains(tool.style) == true
+                    IconButton(
+                        onClick = { onTool(tool) },
+                        enabled = enabled,
+                        modifier = Modifier.size(width = keyWidth, height = 48.dp).semantics { contentDescription = tool.description },
+                        shape = RoundedCornerShape(14.dp),
+                        colors = if (active) IconButtonDefaults.filledIconButtonColors()
+                        else IconButtonDefaults.iconButtonColors()
+                    ) {
+                        when (tool) {
+                            Tool.BOLD -> Text("B", fontWeight = FontWeight.ExtraBold, fontSize = 20.sp)
+                            Tool.ITALIC -> Text("I", fontStyle = FontStyle.Italic, fontSize = 20.sp, fontWeight = FontWeight.Medium)
+                            Tool.UNDERLINE -> Text("U", textDecoration = TextDecoration.Underline, fontSize = 18.sp)
+                            Tool.PARAGRAPH -> Text("¶", fontSize = 21.sp)
+                            else -> ToolGlyph(tool)
+                        }
                     }
                 }
             }

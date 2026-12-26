@@ -115,26 +115,36 @@ fun Home(vm: Notebook) {
         if (!select && query.shelf == Shelf.ACTIVE && vm.readFailure == null) {
             Row(Modifier.align(Alignment.BottomEnd).padding(end = 22.dp, bottom = 22.dp),
                 horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
-                FloatingActionButton({ vm.navigate(Entry(null, true, mind = true)) },
-                    Modifier.semantics { contentDescription = "新建思维笔记" },
-                    shape = RoundedCornerShape(22.dp), containerColor = colors.secondaryContainer) {
-                    val tint = colors.onSecondaryContainer
-                    Canvas(Modifier.size(28.dp)) {
-                        val origin = Offset(size.width * .2f, center.y)
-                        for (ratio in listOf(.18f, .5f, .82f)) {
-                            val end = Offset(.8f * size.width, ratio * size.height)
-                            drawLine(tint, origin, end, 1.7.dp.toPx())
-                            drawCircle(tint, 2.6.dp.toPx(), end)
-                        }
-                        drawCircle(tint, 3.8.dp.toPx(), origin)
-                    }
-                }
                 ExtendedFloatingActionButton(
-                onClick = { vm.navigate(Entry(null, true)) },
-                modifier = Modifier
-                    .semantics { contentDescription = "新建笔记" },
-                containerColor = colors.primary, contentColor = colors.onPrimary,
-                shape = RoundedCornerShape(22.dp), icon = { Icon(Icons.Default.Add, null) }, text = { Text("写笔记", fontSize = 16.sp) }
+                    onClick = { vm.navigate(Entry(null, true, mind = true)) },
+                    modifier = Modifier.semantics { contentDescription = "新建思维笔记" },
+                    containerColor = colors.secondaryContainer, contentColor = colors.onSecondaryContainer,
+                    shape = RoundedCornerShape(22.dp),
+                    icon = {
+                        val tint = colors.onSecondaryContainer
+                        Canvas(Modifier.size(24.dp)) {
+                            val a = Offset(size.width * .12f, center.y)
+                            val b = Offset(size.width * .86f, size.height * .22f)
+                            val c = Offset(b.x, size.height - b.y)
+                            val path = Path().apply {
+                                moveTo(a.x, a.y)
+                                lineTo(center.x, a.y)
+                                moveTo(b.x, b.y)
+                                lineTo(center.x, b.y)
+                                lineTo(center.x, c.y)
+                                lineTo(c.x, c.y)
+                            }
+                            drawPath(path, tint, style = Stroke(1.7.dp.toPx()))
+                            listOf(a,b,c).forEach { drawCircle(tint, 2.8.dp.toPx(), it) }
+                        }
+                    }, text = { Text("导图", fontSize = 16.sp) }
+                )
+                ExtendedFloatingActionButton(
+                    onClick = { vm.navigate(Entry(null, true)) },
+                    modifier = Modifier.semantics { contentDescription = "新建笔记" },
+                    containerColor = colors.primary, contentColor = colors.onPrimary,
+                    shape = RoundedCornerShape(22.dp),
+                    icon = { Icon(Icons.Default.Add, null) }, text = { Text("写笔记", fontSize = 16.sp) }
                 )
             }
         }
@@ -159,11 +169,17 @@ private fun SearchBar(text: String, onChange: (String) -> Unit, filter: () -> Un
         IconButton(filter) {
             val tint = colors.onSurfaceVariant
             Canvas(Modifier.size(22.dp).semantics { contentDescription = "筛选笔记" }) {
-                repeat(3) {
-                    val y = size.height * (.22f + .28f * it)
-                    val d = size.width * (.4f - .14f * it)
-                    drawLine(tint, Offset(center.x-d,y), Offset(center.x+d,y), 2.dp.toPx(), StrokeCap.Round)
+                val w = size.width
+                val shape = Path().apply {
+                    moveTo(.1f*w, .15f*w)
+                    lineTo(.9f*w, .15f*w)
+                    lineTo(.59f*w, .51f*w)
+                    lineTo(.59f*w, .78f*w)
+                    lineTo(.41f*w, .88f*w)
+                    lineTo(.41f*w, .51f*w)
+                    close()
                 }
+                drawPath(shape, tint, style = Stroke(1.8.dp.toPx(), join = StrokeJoin.Round))
             }
         }
         GlyphButton(Glyph.Sort, "排序", sort)
@@ -260,7 +276,7 @@ private fun EmptyNotes(query: Query) {
             search -> "试试更短的关键词或清除筛选"
             query.shelf == Shelf.TRASH -> "移入后会保留，直至你永久删除"
             query.shelf == Shelf.ARCHIVED -> "长按笔记，选择归档"
-            else -> "点右下角写笔记，或用左侧按钮画导图"
+            else -> "写笔记或画导图，内容保存在本机"
         }, color = colors.onSurfaceVariant, fontSize = 14.sp)
     }
 }

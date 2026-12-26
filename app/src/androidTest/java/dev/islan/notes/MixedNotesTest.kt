@@ -45,6 +45,18 @@ class MixedNotesTest {
         runBlocking { if (db.get(id) != null) { db.batch(setOf(id), Change.Trash); db.purge(setOf(id)) } }
     }
 
+    @Test fun phoneWidthShowsBothMediaAndBothHistoryButtons() {
+        tap("新建笔记")
+        waitFor(hasContentDescription("笔记选项"))
+        listOf("涂鸦","录音").forEach { rule.onNodeWithContentDescription(it).assertIsDisplayed() }
+        if (rule.activity.resources.configuration.screenWidthDp >= 400) {
+            listOf("撤销","重做").forEach { rule.onNodeWithContentDescription(it).assertIsDisplayed() }
+        } else {
+            rule.onNodeWithContentDescription("重做").performScrollTo().assertIsDisplayed()
+        }
+        tap("返回")
+    }
+
     @Test fun mindEntrySavesAndReopensBothViews() {
         tap("新建思维笔记")
         await { vm.editor != null }
