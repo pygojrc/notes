@@ -1,6 +1,9 @@
+@file:OptIn(kotlinx.serialization.ExperimentalSerializationApi::class)
+
 package dev.islan.notes.core
 
 import java.util.UUID
+import kotlinx.serialization.EncodeDefault
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 
@@ -12,7 +15,7 @@ val wire = Json {
 }
 
 @Serializable
-enum class Kind { TEXT, CHECK, IMAGE }
+enum class Kind { TEXT, CHECK, IMAGE, INK, VOICE, MIND }
 
 @Serializable
 enum class Style { BOLD, ITALIC, UNDERLINE }
@@ -27,7 +30,12 @@ data class Block(
     val text: String = "",
     val marks: List<Mark> = emptyList(),
     val checked: Boolean = false,
-    val hash: String? = null
+    val hash: String? = null,
+    @EncodeDefault(EncodeDefault.Mode.NEVER) val sourceHash: String? = null,
+    @EncodeDefault(EncodeDefault.Mode.NEVER) val durationMs: Long = 0,
+    @EncodeDefault(EncodeDefault.Mode.NEVER) val peaks: List<Int> = emptyList(),
+    @EncodeDefault(EncodeDefault.Mode.NEVER) val parentId: String? = null,
+    @EncodeDefault(EncodeDefault.Mode.NEVER) val collapsed: Boolean = false
 )
 
 @Serializable
@@ -51,11 +59,14 @@ data class Note(
     val createdAt: Long = System.currentTimeMillis(),
     val updatedAt: Long = createdAt,
     override val deletedAt: Long? = null,
-    override val reminderAt: Long? = null
+    override val reminderAt: Long? = null,
+    @EncodeDefault(EncodeDefault.Mode.NEVER) val favorite: Boolean = false,
+    @EncodeDefault(EncodeDefault.Mode.NEVER) val tags: List<String> = emptyList(),
+    @EncodeDefault(EncodeDefault.Mode.NEVER) val openedAt: Long = 0
 ) : Reminder
 
 @Serializable
-data class Folder(val id: String = newId(), val name: String)
+data class Folder(val id: String = newId(), val name: String, @EncodeDefault(EncodeDefault.Mode.NEVER) val parentId: String? = null)
 
 @Serializable
 data class Revision(
@@ -77,5 +88,5 @@ data class Snapshot(
     val blobs: List<Blob>
 )
 
-fun Document.hashes(): Set<String> = blocks.mapNotNull { it.hash }.toSet()
+fun Document.hashes(): Set<String> = blocks.flatMapTo(linkedSetOf()) { listOfNotNull(it.hash, it.sourceHash) }
 fun Document.plainText(): String = blocks.joinToString("\n") { it.text }

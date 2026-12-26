@@ -1,6 +1,6 @@
 package dev.islan.notes.core.archive
 
-import dev.islan.notes.core.Blob
+import dev.islan.notes.core.*
 import dev.islan.notes.core.Snapshot
 import dev.islan.notes.core.wire
 import java.io.*
@@ -26,7 +26,7 @@ object Archive {
 
     fun write(snapshot: Snapshot, blobs: File, output: OutputStream) {
         val data = snapshot.checkedJson()
-        val manifest = Manifest("islan-notes", 1, data.hexDigest())
+        val manifest = Manifest("islan-notes", snapshot.archiveVersion, data.hexDigest())
         writeZip(output) {
             put(MANIFEST, wire.encodeToString(manifest).toByteArray())
             put(DATA, data)
@@ -45,11 +45,12 @@ object Archive {
             val result = ZipInputStream(input.inputStream().buffered()).use { zip ->
                 val manifestData = zip.bytes(directory, MANIFEST)
                 val manifest = wire.decodeFromString<Manifest>(manifestData.decodeToString(throwOnInvalidSequence = true))
-                require(manifest.format == "islan-notes" && manifest.version == 1) { "备份格式或版本不支持" }
+                require(manifest.format == "islan-notes" && manifest.version in 1..2) { "备份格式或版本不支持" }
                 require(wire.encodeToString(manifest).toByteArray().contentEquals(manifestData)) { "清单字段异常" }
                 val data = zip.bytes(directory, DATA)
                 require(data.hexDigest() == manifest.snapshotSha256) { "备份数据摘要不符" }
                 val snapshot = checkedSnapshot(data)
+                require(snapshot.archiveVersion == manifest.version) { "备份版本和数据不一致" }
                 require(directory.size == snapshot.blobs.size) { "图片条目不完整" }
                 for (blob in snapshot.blobs) {
                     zip.entry(directory, "blobs/${blob.hash}") { size ->
@@ -239,6 +240,8 @@ private fun transferPhoto(input: InputStream, output: OutputStream, blob: Blob) 
         "image/jpeg" -> header[0] == (-1).toByte() && header[1] == (-40).toByte() && header[2] == (-1).toByte()
         "image/webp" -> header.copyOf(4).contentEquals("RIFF".toByteArray()) &&
             header.copyOfRange(8, 12).contentEquals("WEBP".toByteArray())
+        INK_MIME -> header.copyOf(8).contentEquals("ISLNINK1".toByteArray()) && total <= 4L * 1024 * 1024
+        VOICE_MIME -> header.copyOf(4).contentEquals("RIFF".toByteArray()) && header.copyOfRange(8, 12).contentEquals("WAVE".toByteArray())
         else -> false
     }
     require(valid) { "图片格式与索引不符" }

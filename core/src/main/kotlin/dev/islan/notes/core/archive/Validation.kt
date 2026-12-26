@@ -14,7 +14,7 @@ private const val MAX_TOTAL_PICTURES = 500L * 1024 * 1024
 private const val MAX_OBJECTS = 60_000
 private val uuid = Regex("[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}")
 internal val digestPattern = Regex("[0-9a-f]{64}")
-internal val extensions = mapOf("image/png" to "png", "image/jpeg" to "jpg", "image/webp" to "webp")
+internal val extensions = mapOf("image/png" to "png", "image/jpeg" to "jpg", "image/webp" to "webp", INK_MIME to "ink", VOICE_MIME to "wav")
 
 internal fun ByteArray.hexDigest(): String = MessageDigest.getInstance("SHA-256").digest(this).toHex()
 
@@ -59,6 +59,8 @@ internal fun Snapshot.validate() {
     val ids = notes.uniqueIds(Note::id)
     val foldersById = folders.uniqueIds(Folder::id)
     history.uniqueIds(Revision::id)
+    validateFolders(folders)
+    val byHash = blobs.associateBy { it.hash }
     val folderNames = mutableSetOf<String>()
     folders.forEach {
         require(it.name.isNotBlank() && it.name.length <= 100) { "文件夹名称无效" }
@@ -77,9 +79,22 @@ internal fun Snapshot.validate() {
         require(objects <= MAX_OBJECTS) { "笔记结构超过备份容量" }
         validateContentSize(title, document)
         require(document.version == 1 && document.blocks.isNotEmpty()) { "文档为空或版本不支持" }
+        document.validateExtensions()
         document.blocks.uniqueIds(Block::id)
         for (block in document.blocks) {
-            require((block.kind == Kind.IMAGE) == (block.hash != null)) { "图片引用无效" }
+            block.sourceHash?.let {
+                require(byHash[it]?.mime == INK_MIME) { "笔迹引用无效" }
+                referenced.add(it)
+            }
+            block.hash?.let {
+                val mime = byHash[it]?.mime
+                require(when (block.kind) {
+                    Kind.INK -> mime == "image/png"
+                    Kind.IMAGE -> mime?.startsWith("image/") == true
+                    Kind.VOICE -> mime == VOICE_MIME
+                    else -> false
+                }) { "附件类型与内容不符" }
+            }
             require(block.kind == Kind.CHECK || !block.checked) { "仅清单可以勾选" }
             val text = block.text
             block.hash?.let {
@@ -95,6 +110,8 @@ internal fun Snapshot.validate() {
     }
     for (note in notes) {
         require(note.folderId == null || note.folderId in foldersById) { "文件夹缺失" }
+        validateTags(note.tags)
+        require(note.openedAt >= 0) { "使用时间无效" }
         require(note.color in 0..5) { "颜色无效" }
         require(note.createdAt >= 0 && note.updatedAt >= 0 &&
             (note.deletedAt ?: 0) >= 0 && (note.reminderAt ?: 0) >= 0) { "笔记时间无效" }

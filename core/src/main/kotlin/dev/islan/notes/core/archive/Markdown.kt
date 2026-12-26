@@ -2,7 +2,7 @@ package dev.islan.notes.core.archive
 
 import dev.islan.notes.core.*
 
-internal fun Blob.markdownPath() = "images/$hash.${extensions.getValue(mime)}"
+internal fun Blob.markdownPath() = (if (mime == VOICE_MIME) "audio/" else "images/") + "$hash.${extensions.getValue(mime)}"
 
 internal fun Note.markdownName(): String {
     val shortTitle = title.asSequence().filter { it.isLetterOrDigit() }.take(36).joinToString("")
@@ -16,7 +16,9 @@ internal fun Note.renderMarkdown(imagePath: (String) -> String) = buildString {
         append("\n\n")
     }
     for (block in document.blocks) {
-        if (block.kind == Kind.IMAGE) {
+        if (block.kind == Kind.VOICE) {
+            append("[录音](").append(imagePath(requireNotNull(block.hash))).append(')')
+        } else if (block.kind == Kind.IMAGE || block.kind == Kind.INK) {
             append("![图片](").append(imagePath(requireNotNull(block.hash))).append(')')
         } else {
             if (block.kind == Kind.CHECK) append(if (block.checked) "- [x] " else "- [ ] ")

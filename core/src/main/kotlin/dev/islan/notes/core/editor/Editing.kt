@@ -3,6 +3,7 @@ package dev.islan.notes.core.editor
 import dev.islan.notes.core.Block
 import dev.islan.notes.core.Document
 import dev.islan.notes.core.Kind
+import dev.islan.notes.core.media
 import dev.islan.notes.core.Note
 import dev.islan.notes.core.newId
 
@@ -39,7 +40,7 @@ fun Document.splitCheck(id: String, position: Int): Document {
 fun Document.removeBlock(id: String): Document {
     val kept = blocks.filterNot { it.id == id }
     if (kept.size == blocks.size) return this
-    return copy(blocks = if (kept.any { it.kind != Kind.IMAGE }) kept else kept + Block())
+    return copy(blocks = if (kept.any { !it.kind.media }) kept else kept + Block())
 }
 
 class EditHistory(note: Note, private val limit: Int = 64) {
