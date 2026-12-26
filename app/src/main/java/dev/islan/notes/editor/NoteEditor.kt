@@ -262,7 +262,14 @@ fun NoteEditor(
                             marks = block.marks,
                             checked = block.checked,
                             onEnter = if (check) ({ editor.enter(id) }) else null,
-                            onBackspace = if (check || blocks.size > 1) ({ editor.remove(id) }) else null
+                            onBackspace = if (check || blocks.size > 1) ({ editor.remove(id) }) else null,
+                            onFocusGained = {
+                                val layout = list.layoutInfo
+                                val item = layout.visibleItemsInfo.firstOrNull { it.key == id }
+                                if (item != null && item.offset > layout.viewportSize.height / 2) {
+                                    list.requestScrollToItem(item.index, -layout.viewportSize.height / 4)
+                                }
+                            }
                         )
                         if (check) {
                             IconButton(onClick = { editor.remove(id) }) {

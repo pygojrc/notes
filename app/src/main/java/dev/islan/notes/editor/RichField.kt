@@ -38,6 +38,7 @@ internal class FocusRequest(val id: String, val offset: Int)
 
 private class NativeField @JvmOverloads constructor(context: Context, title: Boolean = false) : EditText(context) {
     var select: ((Int, Int) -> Unit)? = null
+    var focusGained: (() -> Unit)? = null
     var edit: ((Int, Int, String) -> Unit)? = null
     var enter: (() -> Unit)? = null
     var backspace: (() -> Unit)? = null
@@ -99,7 +100,10 @@ private class NativeField @JvmOverloads constructor(context: Context, title: Boo
             }
         }
         setOnFocusChangeListener { _, focused ->
-            if (focused) reportSelection()
+            if (focused) {
+                focusGained?.invoke()
+                reportSelection()
+            }
         }
         setOnEditorActionListener { _, action, _ ->
             if (action == EditorInfo.IME_ACTION_NEXT && enter != null) {
@@ -199,7 +203,8 @@ internal fun RichField(
     marks: List<Mark> = emptyList(),
     checked: Boolean = false,
     onEnter: (() -> Unit)? = null,
-    onBackspace: (() -> Unit)? = null
+    onBackspace: (() -> Unit)? = null,
+    onFocusGained: (() -> Unit)? = null
 ) {
     val colors = MaterialTheme.colorScheme
     val foreground = if (checked) colors.onSurfaceVariant.copy(alpha = .70f) else colors.onSurface
@@ -223,6 +228,7 @@ internal fun RichField(
             field.highlightColor = colors.primary.copy(alpha = .3f).toArgb()
             field.enter = onEnter
             field.backspace = onBackspace
+            field.focusGained = onFocusGained
             field.edit = onInput
             field.select = { start, end -> onSelection(Cursor(id, start, end)) }
             field.reveal = { area -> scope.launch { requester.bringIntoView(area) } }

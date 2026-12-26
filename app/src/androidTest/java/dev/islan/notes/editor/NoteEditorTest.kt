@@ -15,6 +15,8 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import dev.islan.notes.MainActivity
+import dev.islan.notes.core.Block
+import dev.islan.notes.core.Document
 import dev.islan.notes.core.Kind
 import dev.islan.notes.core.Mark
 import dev.islan.notes.core.Note
@@ -166,11 +168,18 @@ class NoteEditorTest {
         assertEquals(text + "。", note.value.document.blocks.first().text)
     }
 
-    @Test fun tallImageKeepsFollowingParagraphVisibleAndFocused() {
+    @Test fun tallImageKeepsFollowingParagraphVisibleAndFocused() = portrait(false)
+
+    @Test fun reopeningAndTappingAfterPortraitKeepsKeyboardTarget() = portrait(true)
+
+    private fun portrait(reopen: Boolean) {
         val image = File.createTempFile("portrait", ".png", rule.activity.cacheDir)
         try {
             image.outputStream().use {
                 Bitmap.createBitmap(460, 1100, Bitmap.Config.ARGB_8888).compress(Bitmap.CompressFormat.PNG, 100, it)
+            }
+            if (reopen) {
+                note.value = Note(document = Document(blocks = listOf(Block(), Block(kind = Kind.IMAGE, hash = hash), Block())))
             }
             rule.runOnUiThread {
                 rule.activity.setContent {
@@ -179,7 +188,12 @@ class NoteEditorTest {
                     }
                 }
             }
-            click("图片")
+            if (reopen) {
+                rule.waitForIdle()
+                input("editor-block-2") {
+                    context.getSystemService(android.view.inputmethod.InputMethodManager::class.java).showSoftInput(this, 0)
+                }
+            } else click("图片")
             android.os.SystemClock.sleep(1400)
             rule.waitForIdle()
             rule.runOnIdle {
