@@ -21,9 +21,10 @@ import kotlinx.coroutines.withTimeout
 
 internal const val REMINDER_CHANNEL = "notes-reminders"
 private const val NOTICE_ID = 1
+private const val ALARM = "dev.islan.notes.REMINDER"
 
 internal class AlarmSlot(private val context: Context, private val request: Int = 0) {
-    private val intent = Intent(context, ReminderReceiver::class.java)
+    private val intent = Intent(context, ReminderReceiver::class.java).setAction(ALARM)
     private val manager = requireNotNull(context.getSystemService(AlarmManager::class.java))
 
     fun current(): PendingIntent? = PendingIntent.getBroadcast(
@@ -90,6 +91,10 @@ internal fun syncReminders(context: Context, notes: List<Note>) {
 
 class ReminderReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
+        when (intent.action) {
+            Intent.ACTION_BOOT_COMPLETED, Intent.ACTION_MY_PACKAGE_REPLACED, Intent.ACTION_TIME_CHANGED, ALARM -> Unit
+            else -> return
+        }
         val pending = goAsync()
         val application = context.applicationContext
         CoroutineScope(Dispatchers.IO).launch {
