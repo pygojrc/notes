@@ -214,7 +214,12 @@ fun NoteEditor(
     LaunchedEffect(request) {
         if (request != null) {
             val index = blocks.indexOfFirst { it.id == request.id } + 1
-            if (list.layoutInfo.visibleItemsInfo.none { it.index == index }) list.scrollToItem(index)
+            if (blocks.getOrNull(index - 2)?.kind == Kind.IMAGE) {
+                val offset = list.layoutInfo.viewportSize.height / 5
+                list.scrollToItem(index, -offset)
+            } else if (list.layoutInfo.visibleItemsInfo.none { it.index == index }) {
+                list.scrollToItem(index)
+            }
         }
     }
 

@@ -5,6 +5,9 @@ import android.graphics.Typeface
 import android.text.style.StyleSpan
 import android.widget.EditText
 import androidx.activity.compose.setContent
+import androidx.compose.foundation.layout.padding
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
@@ -161,5 +164,34 @@ class NoteEditorTest {
         }
         input("editor-block-0") { append("。") }
         assertEquals(text + "。", note.value.document.blocks.first().text)
+    }
+
+    @Test fun tallImageKeepsFollowingParagraphVisibleAndFocused() {
+        val image = File.createTempFile("portrait", ".png", rule.activity.cacheDir)
+        try {
+            image.outputStream().use {
+                Bitmap.createBitmap(460, 1100, Bitmap.Config.ARGB_8888).compress(Bitmap.CompressFormat.PNG, 100, it)
+            }
+            rule.runOnUiThread {
+                rule.activity.setContent {
+                    MaterialTheme {
+                        NoteEditor(note.value, { note.value = it }, { image }, { it(hash) }, Modifier.padding(top = 108.dp))
+                    }
+                }
+            }
+            click("图片")
+            android.os.SystemClock.sleep(1400)
+            rule.waitForIdle()
+            rule.runOnIdle {
+                val next = rule.activity.window.decorView.findViewWithTag<EditText>("editor-block-2")
+                assertNotNull("图片加载后应保留光标所在段落", next)
+                assertTrue(next.isFocused)
+                assertTrue(next.getGlobalVisibleRect(android.graphics.Rect()))
+                next.append("图后继续")
+            }
+            assertEquals("图后继续", note.value.document.blocks.last().text)
+        } finally {
+            image.delete()
+        }
     }
 }

@@ -65,7 +65,7 @@ internal fun Picture(hash: String, imageFile: (String) -> File, remove: () -> Un
             )
         } else {
             Surface(color = MaterialTheme.colorScheme.surfaceContainer) {
-                Box(Modifier.fillMaxWidth().height(96.dp), contentAlignment = Alignment.Center) {
+                Box(Modifier.fillMaxWidth().height(if (loading) 360.dp else 96.dp), contentAlignment = Alignment.Center) {
                     if (loading) CircularProgressIndicator(Modifier.size(24.dp))
                     else Text("图片缺失或无法读取")
                 }
