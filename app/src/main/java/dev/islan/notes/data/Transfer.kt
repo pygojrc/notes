@@ -1,0 +1,147 @@
+package dev.islan.notes.data
+
+import android.graphics.ImageDecoder
+import android.net.Uri
+import dev.islan.notes.core.*
+import dev.islan.notes.core.archive.Archive
+import java.io.*
+import java.nio.file.Files
+import java.nio.file.StandardCopyOption
+import java.security.MessageDigest
+
+class Prepared internal constructor(val snapshot: Snapshot, val stage: File) : Closeable {
+    override fun close() { stage.deleteRecursively() }
+}
+
+class Transfer(private val root: File, private val store: Store) {
+    private val pictures = root.resolve("images")
+    private val work = root.resolve("transfer")
+    private val hashPattern = Regex("[0-9a-f]{64}")
+
+    fun image(hash: String): File {
+        require(hashPattern.matches(hash))
+        return pictures.resolve(hash)
+    }
+
+    fun temporary(): File {
+        check(work.isDirectory || work.mkdirs())
+        return File.createTempFile("islan-", ".tmp", work)
+    }
+
+    private fun publish(source: File, hash: String) {
+        check(pictures.isDirectory || pictures.mkdirs())
+        val target = image(hash)
+        if (target.isFile && target.sha256() == hash) return
+        RandomAccessFile(source, "rw").use { it.fd.sync() }
+        Files.move(source.toPath(), target.toPath(), StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING)
+    }
+
+    suspend fun addImage(input: InputStream): String {
+        val source = temporary()
+        try {
+            source.copyLimited(input, 16L * 1024 * 1024)
+            val blob = Blob(source.sha256(), source.length(), source.imageMime())
+            publish(source, blob.hash)
+            store.register(blob)
+            return blob.hash
+        } finally {
+            source.delete()
+        }
+    }
+
+    suspend fun export(file: File, markdown: Boolean = false) {
+        val snapshot = store.snapshot()
+        file.outputStream().buffered().use {
+            if (markdown) Archive.markdown(snapshot, pictures, it) else Archive.write(snapshot, pictures, it)
+        }
+    }
+
+    fun prepare(input: InputStream): Prepared {
+        val source = temporary()
+        val stage = work.resolve(newId())
+        try {
+            source.copyLimited(input, Archive.MAX_ZIP_BYTES)
+            val snapshot = Archive.read(source, stage)
+            for (blob in snapshot.blobs) {
+                require(stage.resolve(blob.hash).imageMime() == blob.mime) { "图片与声明格式不符" }
+            }
+            return Prepared(snapshot, stage)
+        } catch (e: Exception) {
+            stage.deleteRecursively()
+            throw e
+        } finally {
+            source.delete()
+        }
+    }
+
+    suspend fun restore(prepared: Prepared) {
+        for (blob in prepared.snapshot.blobs) {
+            val source = prepared.stage.resolve(blob.hash)
+            require(source.length() == blob.size && source.sha256() == blob.hash) { "暂存图片校验失败" }
+            publish(source, blob.hash)
+        }
+        store.replace(prepared.snapshot)
+    }
+
+    suspend fun cleanUnused() {
+        val live = store.snapshot().blobs.mapTo(hashSetOf()) { it.hash }
+        pictures.listFiles()?.filter { hashPattern.matches(it.name) && it.name !in live }?.forEach { it.delete() }
+    }
+
+    fun clearStaging() {
+        work.listFiles()?.forEach { it.deleteRecursively() }
+    }
+
+    companion object {
+        fun requireLocal(uri: Uri) {
+            require(uri.scheme == "content" && uri.authority in setOf(
+                "com.android.externalstorage.documents", "com.android.providers.downloads.documents",
+                "com.android.providers.media.documents", "media"
+            )) { "请使用系统文件选择器中的本机存储或下载目录" }
+        }
+    }
+}
+
+private fun File.copyLimited(input: InputStream, limit: Long) {
+    outputStream().buffered().use { output ->
+        val buffer = ByteArray(65536)
+        var size = 0L
+        while (true) {
+            val bytes = input.read(buffer)
+            if (bytes < 0) break
+            size += bytes
+            require(size <= limit) { "文件超出 ${limit / 1048576} MiB 上限" }
+            output.write(buffer, 0, bytes)
+        }
+        require(size > 0L) { "所选文件为空" }
+    }
+}
+
+private fun File.sha256(): String {
+    val digest = MessageDigest.getInstance("SHA-256")
+    inputStream().use { source ->
+        val buffer = ByteArray(65536)
+        while (true) {
+            val size = source.read(buffer)
+            if (size < 0) break
+            digest.update(buffer, 0, size)
+        }
+    }
+    return digest.digest().joinToString("") { "%02x".format(it) }
+}
+
+private fun File.imageMime(): String {
+    var mime = ""
+    ImageDecoder.decodeBitmap(ImageDecoder.createSource(this)) { decoder, info, _ ->
+        mime = info.mimeType
+        require(mime in setOf("image/png", "image/jpeg", "image/webp")) { "仅支持 PNG、JPEG 和 WebP 图片" }
+        val width = info.size.width
+        val height = info.size.height
+        require(width in 1..16384 && height in 1..16384 && width.toLong() * height <= 64_000_000L) {
+            "图片分辨率过大"
+        }
+        decoder.setTargetSampleSize(maxOf(1, maxOf(width, height) / 256))
+        decoder.allocator = ImageDecoder.ALLOCATOR_SOFTWARE
+    }.recycle()
+    return mime
+}
