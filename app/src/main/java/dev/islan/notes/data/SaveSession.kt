@@ -14,6 +14,7 @@ class SaveSession(
 ) {
     var draft by mutableStateOf(initial)
         private set
+    val history by lazy { dev.islan.notes.core.editor.EditHistory(draft) }
     var error by mutableStateOf<String?>(null)
         private set
     var pending by mutableStateOf(false)
