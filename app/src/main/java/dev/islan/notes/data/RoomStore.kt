@@ -20,10 +20,10 @@ fun openStore(context: Context, name: String = "islan.db"): Store {
 }
 
 private fun Note.row(): NoteRow {
-    validateSize()
+    val body = validateSize()
     val blocks = document.blocks
     return NoteRow(
-        id, title, wire.encodeToString(document), document.plainText(), folderId, color,
+        id, title, body, document.plainText(), folderId, color,
         pinned, archived, createdAt, updatedAt, deletedAt,
         blocks.count { it.kind == Kind.IMAGE }, blocks.count { it.kind == Kind.CHECK },
         blocks.count { it.kind == Kind.CHECK && it.checked }, reminderAt
@@ -45,7 +45,7 @@ private class RoomStore(private val db: NotesDatabase) : Store {
     override fun folders() = dao.folders().map { rows -> rows.map { it.model() } }
     override suspend fun get(id: String) = dao.get(id)?.model()
     override suspend fun history(id: String) = dao.history(id).map { it.model() }
-    override suspend fun pendingReminders() = dao.reminders().map { it.model() }
+    override suspend fun pendingReminders() = dao.reminders()
 
     override suspend fun save(note: Note, checkpoint: Boolean) = db.withTransaction {
         val row = note.row()

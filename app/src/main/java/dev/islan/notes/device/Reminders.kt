@@ -13,7 +13,7 @@ import android.content.pm.PackageManager
 import android.os.Build
 import android.util.Log
 import dev.islan.notes.R
-import dev.islan.notes.core.Note
+import dev.islan.notes.core.Reminder
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -56,7 +56,7 @@ internal fun reminderNotification(context: Context, id: String): Notification =
         .setAutoCancel(true)
         .build()
 
-internal fun syncReminders(context: Context, notes: List<Note>) {
+internal fun syncReminders(context: Context, notes: List<Reminder>) {
     val prefs = context.getSharedPreferences("reminder-delivery", Context.MODE_PRIVATE)
     val delivered = prefs.all.mapValues { it.value as Long }
     val now = System.currentTimeMillis()

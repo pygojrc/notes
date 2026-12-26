@@ -68,8 +68,8 @@ interface NotesDao {
     """)
     fun watch(shelf: String, folder: String?, term: String, sort: String): Flow<List<Summary>>
 
-    @Query("SELECT id,title,body,'' AS search,folderId,color,pinned,archived,createdAt,updatedAt,deletedAt,images,tasks,completed,reminderAt FROM notes WHERE reminderAt IS NOT NULL AND deletedAt IS NULL")
-    suspend fun reminders(): List<NoteRow>
+    @Query("SELECT id,reminderAt,deletedAt FROM notes WHERE reminderAt IS NOT NULL AND deletedAt IS NULL")
+    suspend fun reminders(): List<ReminderRow>
 
     @Query("SELECT id,title,body,'' AS search,folderId,color,pinned,archived,createdAt,updatedAt,deletedAt,images,tasks,completed,reminderAt FROM notes WHERE id=:id")
     suspend fun get(id: String): NoteRow?

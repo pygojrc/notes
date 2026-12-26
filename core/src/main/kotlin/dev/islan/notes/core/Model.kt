@@ -33,9 +33,15 @@ data class Block(
 @Serializable
 data class Document(val version: Int = 1, val blocks: List<Block> = listOf(Block()))
 
+interface Reminder {
+    val id: String
+    val deletedAt: Long?
+    val reminderAt: Long?
+}
+
 @Serializable
 data class Note(
-    val id: String = newId(),
+    override val id: String = newId(),
     val title: String = "",
     val document: Document = Document(),
     val folderId: String? = null,
@@ -44,9 +50,9 @@ data class Note(
     val archived: Boolean = false,
     val createdAt: Long = System.currentTimeMillis(),
     val updatedAt: Long = createdAt,
-    val deletedAt: Long? = null,
-    val reminderAt: Long? = null
-)
+    override val deletedAt: Long? = null,
+    override val reminderAt: Long? = null
+) : Reminder
 
 @Serializable
 data class Folder(val id: String = newId(), val name: String)

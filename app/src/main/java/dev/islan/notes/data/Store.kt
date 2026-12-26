@@ -4,6 +4,12 @@ import dev.islan.notes.core.*
 import java.io.Closeable
 import kotlinx.coroutines.flow.Flow
 
+data class ReminderRow(
+    override val id: String,
+    override val reminderAt: Long?,
+    override val deletedAt: Long?
+) : Reminder
+
 data class Summary(
     val id: String,
     val title: String,
@@ -31,6 +37,6 @@ interface Store : Closeable {
     suspend fun history(id: String): List<Revision>
     suspend fun snapshot(): Snapshot
     suspend fun replace(snapshot: Snapshot)
-    suspend fun pendingReminders(): List<Note>
+    suspend fun pendingReminders(): List<Reminder>
 }
 

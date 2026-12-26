@@ -105,4 +105,15 @@ class DeviceContractTest {
         assertEquals(setOf("android.permission.POST_NOTIFICATIONS", "android.permission.RECEIVE_BOOT_COMPLETED"),
             (0 until permissions.length).map { (permissions.item(it) as Element).getAttribute("android:name") }.toSet())
     }
+
+    @Test
+    fun overlappingReadsPreferTheLastRequestedDatabaseSnapshot() {
+        val generation = ReminderGeneration()
+        val earlier = generation.begin()
+        val latest = generation.begin()
+        var chosen = 0
+        generation.ifCurrent(earlier) { generation.publish { chosen = 1 } }
+        generation.ifCurrent(latest) { generation.publish { chosen = 2 } }
+        assertEquals(2, chosen)
+    }
 }

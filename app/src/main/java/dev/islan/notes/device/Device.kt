@@ -12,7 +12,7 @@ import androidx.biometric.BiometricManager.Authenticators.DEVICE_CREDENTIAL
 import androidx.biometric.BiometricPrompt
 import androidx.fragment.app.FragmentActivity
 import dev.islan.notes.NotesApp
-import dev.islan.notes.core.Note
+import dev.islan.notes.core.Reminder
 import java.io.File
 
 object Device {
@@ -65,7 +65,7 @@ object Device {
 
     private val generation = ReminderGeneration()
 
-    fun sync(context: Context, notes: List<Note>) {
+    fun sync(context: Context, notes: List<Reminder>) {
         generation.publish { syncReminders(context.applicationContext, notes) }
     }
 

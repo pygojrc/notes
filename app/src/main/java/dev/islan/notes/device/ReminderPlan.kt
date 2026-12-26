@@ -1,6 +1,6 @@
 package dev.islan.notes.device
 
-import dev.islan.notes.core.Note
+import dev.islan.notes.core.Reminder
 import java.io.File
 
 internal data class ReminderPlan(
@@ -11,7 +11,7 @@ internal data class ReminderPlan(
 )
 
 internal fun planReminders(
-    notes: List<Note>,
+    notes: List<Reminder>,
     now: Long,
     delivered: Map<String, Long>
 ): ReminderPlan {
@@ -43,7 +43,7 @@ internal class ReminderGeneration {
     private var number = 0L
 
     @Synchronized
-    fun begin(): Long = number
+    fun begin(): Long = ++number
 
     @Synchronized
     fun publish(action: () -> Unit) {
