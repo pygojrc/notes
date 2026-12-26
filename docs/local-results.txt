@@ -1,0 +1,136 @@
+岛笺 0.2.0 本机验证摘录
+versionCode 1 · 更新 2026-12-27 04:34:41 +08:00 · 核验代码 aadc928ecb820fa4d718c81af1c51c4314ed4856 · 关联 A1–A8
+
+BUILD SUCCESSFUL in 10s
+188 actionable tasks: 21 executed, 167 up-to-date
+
+JVM · 读取 JUnit XML
+dev.islan.notes.core.ChangesTest  tests=4  failures=0  errors=0  skipped=0
+dev.islan.notes.core.archive.ArchiveTest  tests=18  failures=0  errors=0  skipped=0
+dev.islan.notes.core.editor.EditingTest  tests=6  failures=0  errors=0  skipped=0
+dev.islan.notes.core.editor.RichTextTest  tests=6  failures=0  errors=0  skipped=0
+dev.islan.notes.data.SaveSessionTest  tests=2  failures=0  errors=0  skipped=0
+dev.islan.notes.device.DeviceContractTest  tests=8  failures=0  errors=0  skipped=0
+
+Android lint · 读取报告 XML
+debug  Warning GradleDependency=10, Warning OldTargetApi=1, Warning UseKtx=1
+release  Warning GradleDependency=10, Warning OldTargetApi=1, Warning UseKtx=1
+
+APK SHA-256
+cdf371f9f745216596688a221444d74fec8feb27f8165eda7a0ef9624169a1cc  app/build/outputs/apk/debug/app-debug.apk
+d67279e9fb6ded68b1aaf4ac58891ca73d45eaf5603a6cd155095242a6489688  app/build/outputs/apk/preview/app-preview.apk
+ec316916dae06d34e73c89743ea085ed25a94b625c49c1263d96bd57660fae59  app/build/outputs/apk/release/app-release-unsigned.apk
+815460d5efae94fad499e933d7512450d2b2eddcd5db51e375b69399c42b7a12  app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk
+
+tools/check_offline.py
+merged release OK ['android.permission.POST_NOTIFICATIONS', 'android.permission.RECEIVE_BOOT_COMPLETED', 'android.permission.USE_BIOMETRIC', 'android.permission.USE_FINGERPRINT', 'dev.islan.notes.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION']
+app-debug.apk OK ['android.permission.POST_NOTIFICATIONS', 'android.permission.RECEIVE_BOOT_COMPLETED', 'android.permission.USE_BIOMETRIC', 'android.permission.USE_FINGERPRINT', 'dev.islan.notes.debug.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION']
+app-debug.apk cloud and device extraction exclusions OK
+app-preview.apk OK ['android.permission.POST_NOTIFICATIONS', 'android.permission.RECEIVE_BOOT_COMPLETED', 'android.permission.USE_BIOMETRIC', 'android.permission.USE_FINGERPRINT', 'dev.islan.notes.preview.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION']
+app-preview.apk cloud and device extraction exclusions OK
+app-release-unsigned.apk OK ['android.permission.POST_NOTIFICATIONS', 'android.permission.RECEIVE_BOOT_COMPLETED', 'android.permission.USE_BIOMETRIC', 'android.permission.USE_FINGERPRINT', 'dev.islan.notes.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION']
+app-release-unsigned.apk cloud and device extraction exclusions OK
+
+tools/emulator_test.py --api 33 --port 5588
+Warning: This version only understands SDK XML versions up to 3 but an SDK XML file of version 4 was encountered. This can happen if you use versions of Android Studio and the command-line tools that were released at different times.
+Auto-selecting single ABI x86_64
+API 33 IslanTest705f616d2d17 emulator-5588
+dev.islan.notes.JourneyTest:..
+dev.islan.notes.ManagementTest:..
+dev.islan.notes.PickerTest:.
+dev.islan.notes.data.RoomStoreTest:....
+dev.islan.notes.data.TransferTest:...
+dev.islan.notes.data.UpgradeTest:.
+dev.islan.notes.device.DeviceInstrumentedTest:...
+dev.islan.notes.editor.NoteEditorTest:.......
+
+Time: 36.461
+
+OK (23 tests)
+Starting: Intent { act=android.intent.action.MAIN cat=[android.intent.category.LAUNCHER] cmp=dev.islan.notes.debug/dev.islan.notes.MainActivity }
+Status: ok
+LaunchState: COLD
+Activity: dev.islan.notes.debug/dev.islan.notes.MainActivity
+TotalTime: 1576
+WaitTime: 1581
+Complete
+Starting: Intent { act=android.intent.action.MAIN cat=[android.intent.category.LAUNCHER] cmp=dev.islan.notes.debug/dev.islan.notes.MainActivity }
+Status: ok
+LaunchState: COLD
+Activity: dev.islan.notes.debug/dev.islan.notes.MainActivity
+TotalTime: 992
+WaitTime: 996
+Complete
+Starting: Intent { act=android.intent.action.MAIN cat=[android.intent.category.LAUNCHER] cmp=dev.islan.notes.debug/dev.islan.notes.MainActivity }
+Status: ok
+LaunchState: WARM
+Activity: dev.islan.notes.debug/dev.islan.notes.MainActivity
+TotalTime: 1249
+WaitTime: 1251
+Complete
+OK 已保存后强制停止、启动器重开、同签覆盖安装和再次读取
+
+tools/emulator_test.py --api 36 --port 5590
+Warning: This version only understands SDK XML versions up to 3 but an SDK XML file of version 4 was encountered. This can happen if you use versions of Android Studio and the command-line tools that were released at different times.
+Auto-selecting single ABI x86_64
+API 36 IslanTeste98fe9c023ef emulator-5590
+dev.islan.notes.JourneyTest:..
+dev.islan.notes.ManagementTest:..
+dev.islan.notes.PickerTest:.
+dev.islan.notes.data.RoomStoreTest:....
+dev.islan.notes.data.TransferTest:...
+dev.islan.notes.data.UpgradeTest:.
+dev.islan.notes.device.DeviceInstrumentedTest:...
+dev.islan.notes.editor.NoteEditorTest:.......
+
+Time: 38.095
+
+OK (23 tests)
+Starting: Intent { act=android.intent.action.MAIN cat=[android.intent.category.LAUNCHER] cmp=dev.islan.notes.debug/dev.islan.notes.MainActivity }
+Status: ok
+LaunchState: COLD
+Activity: dev.islan.notes.debug/dev.islan.notes.MainActivity
+TotalTime: 1138
+WaitTime: 1139
+Complete
+Starting: Intent { act=android.intent.action.MAIN cat=[android.intent.category.LAUNCHER] cmp=dev.islan.notes.debug/dev.islan.notes.MainActivity }
+Status: ok
+LaunchState: COLD
+Activity: dev.islan.notes.debug/dev.islan.notes.MainActivity
+TotalTime: 1161
+WaitTime: 1163
+Complete
+Starting: Intent { act=android.intent.action.MAIN cat=[android.intent.category.LAUNCHER] cmp=dev.islan.notes.debug/dev.islan.notes.MainActivity }
+Status: ok
+LaunchState: COLD
+Activity: dev.islan.notes.debug/dev.islan.notes.MainActivity
+TotalTime: 1357
+WaitTime: 1359
+Complete
+OK 已保存后强制停止、启动器重开、同签覆盖安装和再次读取
+
+6,000 条合成笔记 · 预览版冷启动与 UI 标题检查
+Starting: Intent { act=android.intent.action.MAIN cat=[android.intent.category.LAUNCHER] cmp=dev.islan.notes.preview/dev.islan.notes.MainActivity }
+Status: ok
+LaunchState: COLD
+Activity: dev.islan.notes.preview/dev.islan.notes.MainActivity
+TotalTime: 1243
+WaitTime: 1244
+Complete
+合成笔记 5999
+Starting: Intent { act=android.intent.action.MAIN cat=[android.intent.category.LAUNCHER] cmp=dev.islan.notes.preview/dev.islan.notes.MainActivity }
+Status: ok
+LaunchState: COLD
+Activity: dev.islan.notes.preview/dev.islan.notes.MainActivity
+TotalTime: 1155
+WaitTime: 1157
+Complete
+合成笔记 5999
+Starting: Intent { act=android.intent.action.MAIN cat=[android.intent.category.LAUNCHER] cmp=dev.islan.notes.preview/dev.islan.notes.MainActivity }
+Status: ok
+LaunchState: COLD
+Activity: dev.islan.notes.preview/dev.islan.notes.MainActivity
+TotalTime: 1145
+WaitTime: 1146
+Complete
+合成笔记 5999
