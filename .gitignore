@@ -1,0 +1,13 @@
+.agents/worktree/
+.local/
+.idea/
+.gradle/
+.kotlin/
+**/build/
+local.properties
+*.iml
+*.jks
+*.keystore
+*.hprof
+captures/
+.externalNativeBuild/
