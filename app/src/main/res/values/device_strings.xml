@@ -1,0 +1,5 @@
+<resources>
+    <string name="device_widget_name">岛笺 · 随手记</string>
+    <string name="device_widget_open">岛笺</string>
+    <string name="device_widget_create">新建</string>
+</resources>
