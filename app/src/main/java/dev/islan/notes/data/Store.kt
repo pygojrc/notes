@@ -39,4 +39,3 @@ interface Store : Closeable {
     suspend fun replace(snapshot: Snapshot)
     suspend fun pendingReminders(): List<Reminder>
 }
-
