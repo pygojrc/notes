@@ -22,6 +22,37 @@ class TransferTest {
         }
     }
 
+    @Test fun firstLargeAttachmentSurvivesBothZipExports() {
+        val root = File(context.cacheDir, newId()).apply { mkdirs() }
+        try {
+            runBlocking {
+                openStore(context, db).use { store ->
+                    val transfer = Transfer(root, store)
+                    val png = context.resources.openRawResource(dev.islan.notes.R.drawable.xiaoyu_art).use { it.readBytes() }
+                    assertTrue(png.size > 512)
+                    val hash = transfer.addImage(png.inputStream())
+                    val note = Note(title = "大图片", document = Document(blocks = listOf(Block(kind = Kind.IMAGE, hash = hash))))
+                    store.save(note, false)
+                    val original = store.snapshot()
+                    for (markdown in listOf(false, true)) {
+                        val zip = File(root, "readback-$markdown.zip")
+                        transfer.export(zip, markdown)
+                        ZipFile(zip).use { archive ->
+                            val item = archive.entries().asSequence().single { it.name.contains(hash) }
+                            assertArrayEquals(png, archive.getInputStream(item).use { it.readBytes() })
+                        }
+                        if (!markdown) {
+                            zip.inputStream().use { transfer.prepare(it) }.use { assertEquals(original, it.snapshot) }
+                        }
+                    }
+                }
+            }
+        } finally {
+            context.deleteDatabase(db)
+            root.deleteRecursively()
+        }
+    }
+
     @Test fun imageBackupDamageAndRollback() {
         val root = File(context.cacheDir, newId()).apply { mkdirs() }
         try {

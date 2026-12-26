@@ -65,6 +65,21 @@ class ArchiveTest {
         return bytes.toByteArray()
     }
 
+    @Test fun mediaIsStoredWithExplicitLengthAndCrcInBackupAndMarkdown() {
+        for (markdown in listOf(false, true)) {
+            input.outputStream().use {
+                if (markdown) Archive.markdown(snapshot, blobs, it) else Archive.write(snapshot, blobs, it)
+            }
+            ZipFile(input).use { zip ->
+                val image = zip.entries().asSequence().single { it.name.contains(hash) }
+                assertEquals(ZipEntry.STORED, image.method)
+                assertEquals(blob.size, image.compressedSize)
+                assertEquals(java.util.zip.CRC32().apply { update(png) }.value, image.crc)
+                assertContentEquals(png, zip.getInputStream(image).use { it.readBytes() })
+            }
+        }
+    }
+
     private fun unpack(zip: ByteArray): MutableMap<String, ByteArray> {
         val entries = linkedMapOf<String, ByteArray>()
         ZipInputStream(ByteArrayInputStream(zip)).use { source ->

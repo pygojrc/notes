@@ -31,7 +31,6 @@ object Archive {
         writeZip(output) {
             put(MANIFEST, wire.encodeToString(manifest).toByteArray())
             put(DATA, data)
-            setLevel(Deflater.NO_COMPRESSION)
             for (blob in snapshot.blobs) putBlob(blobs, blob, "blobs/${blob.hash}")
         }
     }
@@ -86,7 +85,6 @@ object Archive {
                 }
                 put(note.markdownName(), markdown.toByteArray())
             }
-            setLevel(Deflater.NO_COMPRESSION)
             for (hash in used) {
                 val blob = images.getValue(hash)
                 putBlob(blobs, blob, blob.markdownPath())
@@ -213,7 +211,23 @@ private fun ZipOutputStream.put(name: String, data: ByteArray) {
 private fun ZipOutputStream.putBlob(dir: File, blob: Blob, name: String) {
     val source = dir.resolve(blob.hash)
     require(source.isFile && !Files.isSymbolicLink(source.toPath()) && source.length() == blob.size) { "附件丢失或已损坏" }
-    putNextEntry(ZipEntry(name))
+    val checksum = CRC32()
+    source.inputStream().use { input ->
+        val buffer = ByteArray(32768)
+        var remaining = blob.size
+        while (remaining > 0L) {
+            val count = input.read(buffer, 0, minOf(remaining, buffer.size.toLong()).toInt())
+            require(count > 0) { "附件读取不完整" }
+            checksum.update(buffer, 0, count)
+            remaining -= count
+        }
+    }
+    putNextEntry(ZipEntry(name).apply {
+        method = ZipEntry.STORED
+        size = blob.size
+        compressedSize = blob.size
+        crc = checksum.value
+    })
     source.inputStream().use { transferBlob(it, this, blob) }
     closeEntry()
 }
