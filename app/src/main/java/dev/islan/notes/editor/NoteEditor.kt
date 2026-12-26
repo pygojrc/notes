@@ -15,6 +15,8 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import dev.islan.notes.core.*
+import dev.islan.notes.voice.VoiceCard
+import dev.islan.notes.dateLabel
 import dev.islan.notes.core.editor.*
 import java.io.File
 
@@ -28,12 +30,12 @@ private class Session(
     var note by mutableStateOf(initial)
         private set
     private val doc get() = note.document
-    private val first get() = doc.blocks.firstOrNull { it.kind != Kind.IMAGE }
+    private val first get() = doc.blocks.firstOrNull { !it.kind.media }
     private var cursor by mutableStateOf(Cursor(first?.id ?: TITLE, 0, 0))
     private var typing by mutableStateOf<Set<Style>?>(null)
     var request by mutableStateOf<FocusRequest?>(null)
-    private val active get() = doc.blocks.firstOrNull { it.id == cursor.id && it.kind != Kind.IMAGE }
-    private val anchor get() = active?.id ?: doc.blocks.lastOrNull()?.id
+    private val active get() = doc.blocks.firstOrNull { it.id == cursor.id && !it.kind.media }
+    val anchor get() = active?.id ?: doc.blocks.lastOrNull()?.id
     val styles get() = active?.let { block ->
         if (block.text.isTextBoundary(cursor.start) && block.text.isTextBoundary(cursor.end)) {
             typing ?: block.activeStyles(cursor.start, cursor.end)
@@ -96,7 +98,7 @@ private class Session(
 
     fun focusEnd() {
         val last = doc.blocks.lastOrNull()
-        if (last == null || last.kind == Kind.IMAGE) addParagraph(last?.id)
+        if (last == null || last.kind.media) addParagraph(last?.id)
         else focus(last.id, last.text.length)
     }
 
@@ -126,7 +128,7 @@ private class Session(
         val selected = cursor.id == id
         change(doc.removeBlock(id))
         if (selected) {
-            val target = doc.blocks.take(index).lastOrNull { it.kind != Kind.IMAGE } ?: first
+            val target = doc.blocks.take(index).lastOrNull { !it.kind.media } ?: first
             target?.let { focus(it.id, it.text.length) }
         }
     }
@@ -150,7 +152,7 @@ private class Session(
         val picture = Block(kind = Kind.IMAGE, hash = hash)
         val updated = doc.insertAfter(after, picture)
         val following = updated.blocks.getOrNull(updated.blocks.indexOf(picture) + 1)
-        if (following == null || following.kind == Kind.IMAGE) {
+        if (following == null || following.kind.media) {
             val paragraph = Block()
             change(updated.insertAfter(picture.id, paragraph))
             focus(paragraph.id)
@@ -194,7 +196,9 @@ fun NoteEditor(
     pickImage: ((String) -> Unit) -> Unit,
     modifier: Modifier = Modifier,
     currentNote: (() -> Note)? = null,
-    undoHistory: EditHistory? = null
+    undoHistory: EditHistory? = null,
+    returnTo: String? = null,
+    onMedia: (Kind, String?, Block?) -> Unit = { _, _, _ -> }
 ) {
     val external by rememberUpdatedState(note)
     val latest by rememberUpdatedState(currentNote)
@@ -210,11 +214,20 @@ fun NoteEditor(
     }
     val list = rememberLazyListState()
     val blocks = editor.note.document.blocks
+    LaunchedEffect(returnTo) {
+        if (returnTo != null) {
+            val at = blocks.indexOfFirst { it.id == returnTo }
+            if (at >= 0) {
+                blocks.getOrNull(at + 1)?.takeUnless { it.kind.media }?.let { editor.select(Cursor(it.id,0,0)) }
+                list.scrollToItem(at + 1, -list.layoutInfo.viewportSize.height / 6)
+            }
+        }
+    }
     val request = editor.request
     LaunchedEffect(request) {
         if (request != null) {
             val index = blocks.indexOfFirst { it.id == request.id } + 1
-            if (blocks.getOrNull(index - 2)?.kind == Kind.IMAGE) {
+            if (blocks.getOrNull(index - 2)?.kind?.media == true) {
                 val offset = list.layoutInfo.viewportSize.height / 5
                 list.scrollToItem(index, -offset)
             } else if (list.layoutInfo.visibleItemsInfo.none { it.index == index }) {
@@ -237,11 +250,16 @@ fun NoteEditor(
                     modifier = Modifier.fillMaxWidth(),
                     onEnter = editor::focusBody
                 )
+                Text(dateLabel(note.updatedAt, true), modifier = Modifier.padding(vertical = 6.dp),
+                    color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.labelMedium)
             }
             itemsIndexed(blocks, key = { _, block -> block.id }) { index, block ->
                 val id = block.id
-                if (block.kind == Kind.IMAGE) {
-                    Picture(requireNotNull(block.hash), imageFile) { editor.remove(id) }
+                if (block.kind == Kind.VOICE) {
+                    VoiceCard(imageFile(requireNotNull(block.hash)), block) { editor.remove(id) }
+                } else if (block.kind.media) {
+                    val edit: (() -> Unit)? = if (block.kind == Kind.INK) ({ onMedia(Kind.INK, null, block) }) else null
+                    Picture(requireNotNull(block.hash), imageFile, edit) { editor.remove(id) }
                 } else {
                     val check = block.kind == Kind.CHECK
                     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.Top) {
@@ -289,7 +307,9 @@ fun NoteEditor(
             }
         }
         EditorTools(editor.styles, editor.history.canUndo, editor.history.canRedo) { tool ->
-            editor.apply(tool) { add ->
+            if (tool == Tool.INK || tool == Tool.VOICE) {
+                onMedia(if (tool == Tool.INK) Kind.INK else Kind.VOICE, editor.anchor, null)
+            } else editor.apply(tool) { add ->
                 pickImage { hash ->
                     editor.synchronize(latest?.invoke() ?: external)
                     add(hash)

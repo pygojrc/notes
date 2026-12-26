@@ -37,7 +37,7 @@ private fun readImage(file: File): Bitmap =
     }
 
 @Composable
-internal fun Picture(hash: String, imageFile: (String) -> File, remove: () -> Unit) {
+internal fun Picture(hash: String, imageFile: (String) -> File, edit: (() -> Unit)? = null, remove: () -> Unit) {
     var bitmap by remember(hash) { mutableStateOf<Bitmap?>(null) }
     var loading by remember(hash) { mutableStateOf(true) }
     var preview by remember { mutableStateOf(false) }
@@ -59,8 +59,8 @@ internal fun Picture(hash: String, imageFile: (String) -> File, remove: () -> Un
         if (image != null) {
             Image(
                 image,
-                "笔记图片",
-                Modifier.fillMaxWidth().heightIn(min = 96.dp, max = 360.dp).clickable { preview = true },
+                if (edit != null) "编辑涂鸦" else "笔记图片",
+                Modifier.fillMaxWidth().heightIn(min = 96.dp, max = 360.dp).clickable { if (edit != null) edit() else preview = true },
                 contentScale = ContentScale.Fit
             )
         } else {
@@ -71,7 +71,11 @@ internal fun Picture(hash: String, imageFile: (String) -> File, remove: () -> Un
                 }
             }
         }
-        DismissPicture("移除图片", Modifier.align(Alignment.TopEnd), remove)
+        if (edit != null) TextButton(edit, Modifier.align(Alignment.BottomStart),
+            colors = ButtonDefaults.textButtonColors(containerColor = MaterialTheme.colorScheme.surface.copy(alpha = .92f))) {
+            Text("继续涂鸦")
+        }
+        DismissPicture(if (edit != null) "移除涂鸦" else "移除图片", Modifier.align(Alignment.TopEnd), remove)
     }
     if (preview && image != null) {
         LifecycleEventEffect(Lifecycle.Event.ON_PAUSE) { preview = false }

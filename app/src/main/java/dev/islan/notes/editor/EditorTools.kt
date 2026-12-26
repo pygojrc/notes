@@ -25,7 +25,7 @@ import androidx.compose.ui.unit.sp
 import dev.islan.notes.core.Style
 
 internal enum class Tool(val description: String, val style: Style? = null) {
-    CHECK("清单"), PHOTO("图片"), PARAGRAPH("段落"),
+    CHECK("清单"), PHOTO("图片"), INK("涂鸦"), VOICE("录音"), PARAGRAPH("段落"),
     BOLD("加粗", Style.BOLD), ITALIC("斜体", Style.ITALIC), UNDERLINE("下划线", Style.UNDERLINE),
     UNDO("撤销"), REDO("重做")
 }
@@ -83,7 +83,17 @@ private fun ToolGlyph(tool: Tool) {
         fun line(x: Int, y: Int, x2: Int, y2: Int) =
             drawLine(color, point(x, y), point(x2, y2), 1.9f * unit, StrokeCap.Round)
 
-        if (tool == Tool.CHECK || tool == Tool.PHOTO) {
+        if (tool == Tool.VOICE) {
+            for ((x, h) in listOf(4 to 2, 8 to 6, 12 to 9, 16 to 4, 20 to 2)) line(x,12-h,x,12+h)
+        } else if (tool == Tool.INK) {
+            line(4,16,16,4)
+            line(16,4,20,8)
+            line(20,8,8,20)
+            line(8,20,3,21)
+            line(3,21,4,16)
+            line(13,7,17,11)
+            line(13,20,21,20)
+        } else if (tool == Tool.CHECK || tool == Tool.PHOTO) {
             drawRoundRect(color, point(3, 3), Size(18 * unit, 18 * unit), CornerRadius(4 * unit),
                 style = Stroke(1.8f * unit))
             if (tool == Tool.CHECK) {

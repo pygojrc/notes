@@ -41,4 +41,6 @@ fun validateContentSize(title: String, document: Document): String {
 }
 
 fun Note.changedContent(other: Note): Boolean = title != other.title || document != other.document
-fun Note.hasContent(): Boolean = title.isNotEmpty() || document.blocks.any { it.kind != Kind.TEXT || it.text.isNotEmpty() }
+fun Note.hasContent(): Boolean = title.isNotEmpty() || if (document.isMind) {
+    document.blocks.size > 1 || document.blocks.first().text.isNotEmpty()
+} else document.blocks.any { it.kind != Kind.TEXT || it.text.isNotEmpty() }

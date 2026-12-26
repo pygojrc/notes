@@ -8,6 +8,11 @@ import androidx.compose.runtime.*
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import dev.islan.notes.core.*
+import dev.islan.notes.core.editor.insertAfter
+import dev.islan.notes.core.editor.updateBlock
+import dev.islan.notes.ink.clearInkDrafts
+import dev.islan.notes.voice.clearVoiceDrafts
+import java.io.File
 import dev.islan.notes.data.*
 import dev.islan.notes.device.Device
 import kotlinx.coroutines.*
@@ -15,9 +20,10 @@ import kotlinx.coroutines.flow.*
 import kotlinx.serialization.SerializationException
 
 enum class Sheet { SETTINGS, FOLDERS, MOVE, COLOR, ACTIONS, HISTORY, REMINDER, SORT, FILTER, LABELS }
-enum class FileAction { IMAGE, BACKUP, MARKDOWN, RESTORE }
+enum class FileAction { IMAGE, BACKUP, MARKDOWN, RESTORE, MAP_PNG, MAP_MD }
 enum class Appearance(val label: String) { SYSTEM("跟随系统"), LIGHT("浅色"), DARK("深色") }
 data class Confirm(val title: String, val message: String, val action: String, val perform: () -> Unit)
+data class MediaEdit(val kind: Kind, val after: String?, val original: Block?, val id: String = original?.id ?: newId())
 data class Entry(val id: String?, val create: Boolean, val mind: Boolean = false)
 
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -46,6 +52,8 @@ class Notebook(application: Application) : AndroidViewModel(application) {
     var readFailure by mutableStateOf<String?>(null)
         private set
     var fileAction: FileAction? = null
+    var mapExport: ByteArray? = null
+    var media by mutableStateOf<MediaEdit?>(null)
     var insertImage: ((String) -> Unit)? = null
     var pendingFile by mutableStateOf<Uri?>(null)
     var prepared by mutableStateOf<Prepared?>(null)
@@ -143,7 +151,7 @@ class Notebook(application: Application) : AndroidViewModel(application) {
             request.create -> Note(
                 folderId = query.folderId.takeIf { query.shelf == Shelf.ACTIVE }, openedAt = time,
                 tags = listOfNotNull(query.tag), favorite = query.favorite,
-                document = if (request.mind) Document(blocks = listOf(Block(kind = Kind.MIND, text = "中心主题"))) else Document()
+                document = if (request.mind) Document(blocks = listOf(Block(kind = Kind.MIND))) else Document()
             )
             request.id != null -> withContext(Dispatchers.IO) {
                 db.get(request.id)?.takeIf { it.deletedAt == null }?.also { db.markOpened(it.id, time) }?.copy(openedAt = time)
@@ -156,6 +164,39 @@ class Notebook(application: Application) : AndroidViewModel(application) {
         sheet = null
         selection = emptySet()
         editor = next?.let(::session)
+    }
+
+    suspend fun saveInk(edit: MediaEdit, source: ByteArray, png: ByteArray) {
+        val block = withContext(Dispatchers.IO) {
+            Block(id = edit.id, kind = Kind.INK, hash = transfer.addImage(png.inputStream()), sourceHash = transfer.addInk(source))
+        }
+        commitMedia(edit, block)
+    }
+
+    suspend fun saveVoice(edit: MediaEdit, file: File, durationMs: Long, peaks: List<Int>) {
+        val hash = withContext(Dispatchers.IO) { transfer.addVoice(file, durationMs) }
+        commitMedia(edit, Block(id = edit.id, kind = Kind.VOICE, hash = hash, durationMs = durationMs, peaks = peaks))
+    }
+
+    private suspend fun commitMedia(edit: MediaEdit, block: Block) = withContext(NonCancellable + Dispatchers.Main.immediate) {
+        check(media === edit)
+        val session = requireNotNull(editor)
+        val base = session.draft
+        val doc = base.document
+        check(!doc.isMind && block.kind == edit.kind)
+        val exists = doc.blocks.any { it.id == block.id }
+        check(exists || edit.original == null)
+        var updated = if (exists) doc.updateBlock(block) else doc.insertAfter(edit.after, block)
+        val next = updated.blocks.getOrNull(updated.blocks.indexOfFirst { it.id == block.id } + 1)
+        if (!exists && (next == null || next.kind.media)) updated = updated.insertAfter(block.id, Block())
+        val note = base.copy(document = updated)
+        withContext(Dispatchers.Default) { note.validateSize() }
+        session.history.push(note)
+        session.change(note)
+        session.retry()
+        check(session.flush())
+        session.returnToBlock = block.id
+        media = null
     }
 
     fun closeEditor() = navigate(Entry(null, false))
@@ -221,7 +262,10 @@ class Notebook(application: Application) : AndroidViewModel(application) {
             task {
                 db.purge(ids)
                 selection = emptySet()
-                withContext(Dispatchers.IO) { transfer.cleanUnused() }
+                withContext(Dispatchers.IO) {
+                    ids.forEach { clearInkDrafts(app, it); clearVoiceDrafts(app, it) }
+                    transfer.cleanUnused()
+                }
             }
         } else Confirm("移入回收站", "可从回收站恢复内容，已设提醒会取消。", "确认移入") {
             change(Change.Trash)
@@ -241,6 +285,8 @@ class Notebook(application: Application) : AndroidViewModel(application) {
     fun processFile(uri: Uri) {
         val action = fileAction
         val insert = insertImage
+        val content = mapExport
+        mapExport = null
         fileAction = null
         insertImage = null
         task {
@@ -262,11 +308,13 @@ class Notebook(application: Application) : AndroidViewModel(application) {
                         requireNotNull(resolver.openInputStream(uri)).use { transfer.prepare(it) }
                     }
                 }
-                FileAction.BACKUP, FileAction.MARKDOWN -> {
+                FileAction.BACKUP, FileAction.MARKDOWN, FileAction.MAP_PNG, FileAction.MAP_MD -> {
                     withContext(Dispatchers.IO) {
                         val file = transfer.temporary()
                         try {
-                            transfer.export(file, action == FileAction.MARKDOWN)
+                            if (action == FileAction.MAP_PNG || action == FileAction.MAP_MD) {
+                                file.writeBytes(requireNotNull(content) { "导出内容已过期，请重新导出。" })
+                            } else transfer.export(file, action == FileAction.MARKDOWN)
                             requireNotNull(resolver.openOutputStream(uri, "wt")).use { target ->
                                 file.inputStream().use { source -> source.copyTo(target) }
                             }
@@ -276,7 +324,11 @@ class Notebook(application: Application) : AndroidViewModel(application) {
                             file.delete()
                         }
                     }
-                    message = if (action == FileAction.BACKUP) "备份已导出" else "Markdown 已导出"
+                    message = when (action) {
+                        FileAction.BACKUP -> "备份已导出"
+                        FileAction.MAP_PNG -> "PNG 已导出"
+                        else -> "Markdown 已导出"
+                    }
                 }
             }
         }
@@ -294,7 +346,10 @@ class Notebook(application: Application) : AndroidViewModel(application) {
                 history = emptyList()
                 refreshReminders()
                 message = "已恢复 ${input.snapshot.notes.size} 条笔记"
-                withContext(Dispatchers.IO) { runCatching { transfer.cleanUnused() } }
+                withContext(Dispatchers.IO) {
+                    runCatching { clearInkDrafts(app); clearVoiceDrafts(app); transfer.cleanUnused() }
+                        .onFailure { message = "恢复已完成，部分旧草稿或附件未能清理" }
+                }
             }
         }
     }

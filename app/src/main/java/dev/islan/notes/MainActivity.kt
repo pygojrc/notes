@@ -34,6 +34,9 @@ import dev.islan.notes.core.*
 import dev.islan.notes.data.SaveSession
 import dev.islan.notes.device.Device
 import dev.islan.notes.editor.NoteEditor
+import dev.islan.notes.ink.InkStudio
+import dev.islan.notes.voice.VoiceStudio
+import dev.islan.notes.mind.MindEditor
 import java.util.Calendar
 
 class MainActivity : FragmentActivity() {
@@ -79,14 +82,24 @@ class MainActivity : FragmentActivity() {
 }
 
 private fun documentIntent(action: FileAction): Intent {
-    val output = action == FileAction.BACKUP || action == FileAction.MARKDOWN
+    val output = action != FileAction.IMAGE && action != FileAction.RESTORE
     return Intent(if (output) Intent.ACTION_CREATE_DOCUMENT else Intent.ACTION_OPEN_DOCUMENT).apply {
         addCategory(Intent.CATEGORY_OPENABLE)
         putExtra(Intent.EXTRA_LOCAL_ONLY, true)
-        type = if (action == FileAction.IMAGE) "image/*" else "application/zip"
+        type = when (action) {
+            FileAction.IMAGE -> "image/*"
+            FileAction.MAP_PNG -> "image/png"
+            FileAction.MAP_MD -> "text/markdown"
+            else -> "application/zip"
+        }
         if (output) {
-            val name = if (action == FileAction.BACKUP) "岛笺备份" else "岛笺Markdown"
-            putExtra(Intent.EXTRA_TITLE, "${name}-${System.currentTimeMillis()}.zip")
+            val (name, extension) = when (action) {
+                FileAction.MAP_PNG -> "岛笺导图" to "png"
+                FileAction.MAP_MD -> "岛笺大纲" to "md"
+                FileAction.BACKUP -> "岛笺备份" to "zip"
+                else -> "岛笺Markdown" to "zip"
+            }
+            putExtra(Intent.EXTRA_TITLE, "$name-${System.currentTimeMillis()}.$extension")
         }
     }
 }
@@ -98,8 +111,8 @@ private fun MainScreen(activity: MainActivity, vm: Notebook) {
     val focus = LocalFocusManager.current
     val keyboard = LocalSoftwareKeyboardController.current
     val query by vm.observeQuery().collectAsStateWithLifecycle()
-    LaunchedEffect(vm.editor, vm.sheet, vm.locked) {
-        if (vm.editor == null || vm.sheet != null || vm.locked) {
+    LaunchedEffect(vm.editor, vm.sheet, vm.locked, vm.media) {
+        if (vm.editor == null || vm.sheet != null || vm.locked || vm.media != null) {
             focus.clearFocus(force = true)
             keyboard?.hide()
         }
@@ -114,6 +127,7 @@ private fun MainScreen(activity: MainActivity, vm: Notebook) {
         val uri = result.data?.data
         if (result.resultCode == Activity.RESULT_OK && uri != null) vm.pendingFile = uri
         else {
+            vm.mapExport = null
             vm.fileAction = null
             vm.insertImage = null
         }
@@ -124,6 +138,7 @@ private fun MainScreen(activity: MainActivity, vm: Notebook) {
         try {
             picker.launch(documentIntent(action))
         } catch (_: android.content.ActivityNotFoundException) {
+            vm.mapExport = null
             vm.fileAction = null
             vm.insertImage = null
             vm.problem = "当前设备没有可用的本地文件选择器。"
@@ -152,8 +167,8 @@ private fun MainScreen(activity: MainActivity, vm: Notebook) {
             if (vm.locked) {
                 Gate(activity, vm)
             } else {
-                LaunchedEffect(vm.entry, vm.pendingFile, vm.busy, vm.prepared, vm.confirm) {
-                    if (!vm.busy && vm.prepared == null && vm.confirm == null) {
+                LaunchedEffect(vm.entry, vm.pendingFile, vm.busy, vm.prepared, vm.confirm, vm.media) {
+                    if (!vm.busy && vm.prepared == null && vm.confirm == null && vm.media == null) {
                         val uri = vm.pendingFile
                         if (uri != null) {
                             vm.pendingFile = null
@@ -166,9 +181,9 @@ private fun MainScreen(activity: MainActivity, vm: Notebook) {
                 }
                 val session = vm.editor
                 BackHandler(vm.busy || session != null || vm.selection.isNotEmpty() ||
-                    query.shelf != Shelf.ACTIVE || query.folderId != null || query.search.isNotEmpty()) {
+                    query != Query(order = query.order)) {
                     when {
-                        vm.busy -> Unit
+                        vm.busy || vm.media != null -> Unit
                         session != null -> vm.closeEditor()
                         vm.selection.isNotEmpty() -> vm.selection = emptySet()
                         query.search.isNotEmpty() -> vm.filter(query.copy(search = ""))
@@ -177,7 +192,16 @@ private fun MainScreen(activity: MainActivity, vm: Notebook) {
                 }
                 if (session == null) Home(vm)
                 else key(session) {
-                    EditorPage(vm, session, ::reminder) { callback ->
+                    val edit = vm.media
+                    if (edit?.kind == Kind.INK) {
+                        InkStudio(session.draft.id, edit.original?.sourceHash?.let(vm.transfer::image), { vm.media = null }) { source, png ->
+                            vm.saveInk(edit, source, png)
+                        }
+                    } else if (edit?.kind == Kind.VOICE) {
+                        VoiceStudio(session.draft.id, { vm.media = null }) { file, duration, peaks ->
+                            vm.saveVoice(edit, file, duration, peaks)
+                        }
+                    } else EditorPage(vm, session, ::reminder, ::launch) { callback ->
                         vm.insertImage = { hash ->
                             if (vm.editor === session) callback(hash)
                             else vm.problem = "笔记已切换，请重新插入图片。"
@@ -219,7 +243,7 @@ private fun Gate(activity: MainActivity, vm: Notebook) {
 
 @Composable
 private fun EditorPage(
-    vm: Notebook, session: SaveSession, reminder: () -> Unit, pick: ((String) -> Unit) -> Unit
+    vm: Notebook, session: SaveSession, reminder: () -> Unit, launch: (FileAction) -> Unit, pick: ((String) -> Unit) -> Unit
 ) {
     val note = session.draft
     Column(Modifier.fillMaxSize().background(paperColor(note.color))) {
@@ -251,7 +275,19 @@ private fun EditorPage(
                 Text(dateLabel(it, true))
             }
         }
-        NoteEditor(note, session::change, vm.transfer::image, pick, Modifier.weight(1f), currentNote = { session.draft }, undoHistory = session.history)
+        if (note.document.isMind) {
+            MindEditor(note, session::change, { mime, bytes ->
+                if (vm.editor === session && !vm.locked) {
+                    vm.mapExport = bytes
+                    launch(if (mime == "image/png") FileAction.MAP_PNG else FileAction.MAP_MD)
+                }
+            }, Modifier.weight(1f))
+        } else {
+            val target = remember(session) { session.returnToBlock.also { session.returnToBlock = null } }
+            NoteEditor(note, session::change, vm.transfer::image, pick, Modifier.weight(1f),
+                currentNote = { session.draft }, undoHistory = session.history, returnTo = target,
+                onMedia = { kind, after, original -> vm.media = MediaEdit(kind, after, original) })
+        }
     }
 }
 

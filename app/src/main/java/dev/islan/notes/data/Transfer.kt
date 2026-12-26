@@ -4,6 +4,8 @@ import android.graphics.ImageDecoder
 import android.net.Uri
 import dev.islan.notes.core.*
 import dev.islan.notes.core.archive.Archive
+import dev.islan.notes.core.ink.validateInk
+import dev.islan.notes.core.voice.validateVoice
 import java.io.*
 import java.nio.file.Files
 import java.nio.file.StandardCopyOption
@@ -37,11 +39,19 @@ class Transfer(private val root: File, private val store: Store) {
         Files.move(source.toPath(), target.toPath(), StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING)
     }
 
-    suspend fun addImage(input: InputStream): String {
+    suspend fun addImage(input: InputStream) = add(input, null)
+    suspend fun addInk(bytes: ByteArray) = add(bytes.inputStream(), INK_MIME)
+    suspend fun addVoice(file: File, durationMs: Long) = file.inputStream().use { add(it, VOICE_MIME, durationMs) }
+
+    private suspend fun add(input: InputStream, mime: String?, durationMs: Long = 0L): String {
         val source = temporary()
         try {
-            source.copyLimited(input, 16L * 1024 * 1024)
-            val blob = Blob(source.sha256(), source.length(), source.imageMime())
+            source.copyLimited(input, (if (mime == INK_MIME) 4L else 16L) * 1024 * 1024)
+            when (mime) {
+                INK_MIME -> validateInk(source.readBytes())
+                VOICE_MIME -> require(validateVoice(source) == durationMs) { "录音时长与文件不一致" }
+            }
+            val blob = Blob(source.sha256(), source.length(), mime ?: source.imageMime())
             publish(source, blob.hash)
             store.register(blob)
             return blob.hash
@@ -79,8 +89,18 @@ class Transfer(private val root: File, private val store: Store) {
         try {
             source.copyLimited(input, Archive.MAX_ZIP_BYTES)
             val snapshot = Archive.read(source, stage)
+            val durations = mutableMapOf<String,Long>()
             for (blob in snapshot.blobs) {
-                require(stage.resolve(blob.hash).imageMime() == blob.mime) { "图片与声明格式不符" }
+                val asset = stage.resolve(blob.hash)
+                when (blob.mime) {
+                    INK_MIME -> validateInk(asset.readBytes())
+                    VOICE_MIME -> durations[blob.hash] = validateVoice(asset)
+                    else -> require(asset.imageMime() == blob.mime) { "图片与声明格式不符" }
+                }
+            }
+            val documents = snapshot.notes.asSequence().map { it.document } + snapshot.history.asSequence().map { it.document }
+            for (block in documents.flatMap { it.blocks.asSequence() }) {
+                if (block.kind == Kind.VOICE) require(durations[block.hash] == block.durationMs) { "录音时长校验失败" }
             }
             return Prepared(snapshot, stage)
         } catch (e: Exception) {
@@ -94,7 +114,7 @@ class Transfer(private val root: File, private val store: Store) {
     suspend fun restore(prepared: Prepared) {
         for (blob in prepared.snapshot.blobs) {
             val source = prepared.stage.resolve(blob.hash)
-            require(source.length() == blob.size && source.sha256() == blob.hash) { "暂存图片校验失败" }
+            require(source.length() == blob.size && source.sha256() == blob.hash) { "暂存附件校验失败" }
             publish(source, blob.hash)
         }
         store.replace(prepared.snapshot)

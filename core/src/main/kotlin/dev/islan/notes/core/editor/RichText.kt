@@ -2,6 +2,7 @@ package dev.islan.notes.core.editor
 
 import dev.islan.notes.core.Block
 import dev.islan.notes.core.Kind
+import dev.islan.notes.core.media
 import dev.islan.notes.core.Mark
 import dev.islan.notes.core.Style
 
@@ -19,7 +20,7 @@ fun CharSequence.hasValidPairs(start: Int = 0, end: Int = length): Boolean {
 }
 
 private fun Block.requireSelection(start: Int, end: Int) {
-    require(kind != Kind.IMAGE && start <= end && text.isTextBoundary(start) && text.isTextBoundary(end))
+    require(!kind.media && kind != Kind.MIND && start <= end && text.isTextBoundary(start) && text.isTextBoundary(end))
 }
 
 private val markOrder = compareBy<Mark> { it.style }.thenBy { it.start }

@@ -1,6 +1,7 @@
 package dev.islan.notes.core.archive
 
 import dev.islan.notes.core.*
+import dev.islan.notes.core.mind.mindMarkdown
 import dev.islan.notes.core.Snapshot
 import dev.islan.notes.core.wire
 import java.io.*
@@ -79,7 +80,7 @@ object Archive {
         val used = linkedSetOf<String>()
         writeZip(output) {
             for (note in visible) {
-                val markdown = note.renderMarkdown { hash ->
+                val markdown = if (note.document.isMind) mindMarkdown(note) else note.renderMarkdown { hash ->
                     used.add(hash)
                     images.getValue(hash).markdownPath()
                 }
