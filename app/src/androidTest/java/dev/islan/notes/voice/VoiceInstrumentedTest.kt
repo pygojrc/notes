@@ -2,9 +2,15 @@ package dev.islan.notes.voice
 
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.width
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.unit.Density
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.*
+import androidx.compose.ui.unit.dp
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.lifecycle.Lifecycle
 import dev.islan.notes.MainActivity
@@ -63,6 +69,22 @@ class VoiceInstrumentedTest {
         rule.onNodeWithText(label).performScrollTo().performClick()
     }
 
+    @Test fun narrowLargeFontRecordingActionsStayReachable() {
+        rule.runOnUiThread {
+            rule.activity.setContent {
+                CompositionLocalProvider(LocalDensity provides Density(LocalDensity.current.density, 1.6f)) {
+                    Column(Modifier.width(320.dp)) {
+                        Studio(id, {}, { _,_,_ -> }, { it(false) }, focus) { error("no microphone") }
+                    }
+                }
+            }
+        }
+        click("开始录音")
+        rule.onNodeWithText("未授权麦克风", substring = true).assertIsDisplayed()
+        rule.onNodeWithText("返回").assertIsDisplayed()
+        rule.onNodeWithText("完成").assertIsDisplayed()
+    }
+
     @Test fun denyingPermissionKeepsCancelAvailable() {
         var canceled = false
         mount(false, cancel = { canceled = true })
@@ -81,6 +103,7 @@ class VoiceInstrumentedTest {
             mount(true, input = { first })
             click("开始录音")
             rule.waitUntil(5000) { draft.inspect().durationMs >= 150 }
+            assertTrue(rule.onNodeWithTag("capture-bar").getUnclippedBoundsInRoot().let { it.bottom - it.top } <= 64.dp)
             rule.runOnIdle { focus.lost() }
             rule.waitUntil(5000) { first.stopped }
             val second = Synth()
@@ -150,6 +173,7 @@ class VoiceInstrumentedTest {
                     }
                 }
             }
+            assertTrue(rule.onNodeWithTag("clip-" + a.id).getUnclippedBoundsInRoot().let { it.bottom - it.top } <= 64.dp)
             rule.onNodeWithTag("voice-seek-" + a.id).performSemanticsAction(SemanticsActions.SetProgress) { it(0.5f) }
             rule.onNodeWithText("00:05 / 00:10").assertExists()
             rule.onNodeWithTag("voice-toggle-" + a.id).performClick()

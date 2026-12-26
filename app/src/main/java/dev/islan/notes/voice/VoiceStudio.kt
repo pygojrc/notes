@@ -17,6 +17,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
@@ -192,64 +193,41 @@ internal fun Studio(
     fun back() = afterPause { onCancel() }
 
     BackHandler { back() }
-    Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
-        Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(20.dp),
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(16.dp)) {
-            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                TextButton(::back, enabled = !busy) { Text("返回") }
-                Spacer(Modifier.weight(1f))
-                Text("录音", style = MaterialTheme.typography.titleLarge)
-                Spacer(Modifier.weight(1f))
-                TextButton(::finish, enabled = !busy && info.durationMs > 0) {
+    Surface(Modifier.fillMaxWidth(), color = MaterialTheme.colorScheme.surfaceContainerLow,
+        shape = RoundedCornerShape(topStart = 22.dp, topEnd = 22.dp)) {
+        Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(horizontal = 6.dp),
+            horizontalAlignment = Alignment.CenterHorizontally) {
+            val recording = capture != null
+            Row(Modifier.fillMaxWidth().heightIn(min = 56.dp).testTag("capture-bar"),
+                verticalAlignment = Alignment.CenterVertically) {
+                val compact = PaddingValues(horizontal = 4.dp)
+                TextButton(::back, enabled = !busy, contentPadding = compact, modifier = Modifier.widthIn(max = 54.dp)) { Text("返回") }
+                if (loaded && !info.full) {
+                    Button(
+                        onClick = { if (recording) capture?.stop() else permission(::start) },
+                        enabled = !busy, contentPadding = compact, modifier = Modifier.widthIn(max = 86.dp),
+                        colors = ButtonDefaults.buttonColors(containerColor = if (recording)
+                            MaterialTheme.colorScheme.tertiary else MaterialTheme.colorScheme.primary)
+                    ) {
+                        Text(if (recording) "暂停" else if (info.durationMs > 0) "继续录音" else "开始录音")
+                    }
+                }
+                WaveBars(info.peaks, Modifier.weight(1f).height(32.dp).padding(horizontal = 6.dp))
+                Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.widthIn(max = 76.dp)) {
+                    Text(voiceTime(info.durationMs), style = MaterialTheme.typography.labelLarge)
+                    Text(when {
+                        info.full -> "已到上限"
+                        recording -> "正在录音"
+                        info.durationMs > 0 -> "已暂停"
+                        else -> "等待开始"
+                    }, color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.labelSmall)
+                }
+                TextButton(::finish, enabled = !busy && info.durationMs > 0, contentPadding = compact,
+                    modifier = Modifier.widthIn(max = 66.dp)) {
                     Text(if (failed) "重试保存" else "完成")
                 }
             }
-            Surface(shape = RoundedCornerShape(28.dp), color = MaterialTheme.colorScheme.surface) {
-                Column(Modifier.fillMaxWidth().padding(24.dp),
-                    horizontalAlignment = Alignment.CenterHorizontally) {
-                    val status = when {
-                        info.full -> "已达到录音上限"
-                        capture != null -> "正在录音"
-                        info.durationMs > 0 -> "已暂停"
-                        else -> "等待开始"
-                    }
-                    Text(status, color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.labelLarge)
-                    Spacer(Modifier.height(12.dp))
-                    Row(verticalAlignment = Alignment.Bottom) {
-                        Text(voiceTime(info.durationMs), style = MaterialTheme.typography.displayMedium)
-                        Text(".${info.durationMs / 100 % 10}", Modifier.padding(bottom = 6.dp),
-                            color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.titleLarge)
-                    }
-                    WaveBars(info.peaks, Modifier.fillMaxWidth().height(118.dp).padding(vertical = 12.dp))
-                    Text("仅保存在本机 · 最长约 8 分 44 秒",
-                        color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
-                }
-            }
             if (busy) LinearProgressIndicator(Modifier.fillMaxWidth())
-            if (loaded && !info.full) {
-                val recording = capture != null
-                val label = if (recording) "暂停" else if (info.durationMs > 0) "继续录音" else "开始录音"
-                Button(
-                    onClick = { if (recording) capture?.stop() else permission(::start) },
-                    modifier = Modifier.heightIn(min = 56.dp),
-                    enabled = !busy,
-                    colors = ButtonDefaults.buttonColors(
-                        containerColor = if (recording) MaterialTheme.colorScheme.tertiary else MaterialTheme.colorScheme.primary
-                    )
-                ) {
-                    val tint = LocalContentColor.current
-                    Canvas(Modifier.size(16.dp)) {
-                        if (recording) {
-                            val rect = androidx.compose.ui.geometry.Size(size.width * 0.27f, size.height)
-                            drawRect(tint, size = rect)
-                            drawRect(tint, androidx.compose.ui.geometry.Offset(size.width * 0.7f, 0f), rect)
-                        } else drawCircle(tint)
-                    }
-                    Spacer(Modifier.width(10.dp))
-                    Text(label, style = MaterialTheme.typography.titleMedium)
-                }
-            }
             message?.let { Text(it, color = if (failed) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant) }
             if (capture == null && (info.durationMs > 0 || !busy && !loaded)) {
                 val clip = preview
@@ -265,9 +243,7 @@ internal fun Studio(
                     TextButton({ discard = true }, enabled = !busy) { Text("丢弃草稿", color = MaterialTheme.colorScheme.error) }
                 }
             }
-            if (info.durationMs > 0) {
-                Text("返回时保留草稿，完成后插入笔记。", style = MaterialTheme.typography.bodySmall)
-            } else if (others.isNotEmpty() && capture == null) {
+            if (info.durationMs == 0L && others.isNotEmpty() && capture == null) {
                 TextButton({ recover = true }, enabled = !busy) { Text("找回其他未保存的录音") }
             }
         }

@@ -198,6 +198,7 @@ fun NoteEditor(
     currentNote: (() -> Note)? = null,
     undoHistory: EditHistory? = null,
     returnTo: String? = null,
+    startMind: (() -> Unit)? = null,
     onMedia: (Kind, String?, Block?) -> Unit = { _, _, _ -> }
 ) {
     val external by rememberUpdatedState(note)
@@ -272,7 +273,7 @@ fun NoteEditor(
                         }
                         RichField(
                             id, "editor-block-$index",
-                            if (check) "清单项" else if (index == 0) "写下此刻的想法…" else "正文",
+                            if (check) "清单项" else if (startMind != null) "开始书写或" else if (index == 0) "写下此刻的想法…" else "正文",
                             block.text, block.kind, request,
                             { editor.request = null }, editor::select,
                             { start, end, text -> editor.input(id, start, end, text) },
@@ -289,6 +290,11 @@ fun NoteEditor(
                                 }
                             }
                         )
+                        if (startMind != null && blocks.size == 1 && block.text.isEmpty() && !check) {
+                            FilledTonalButton(startMind, contentPadding = PaddingValues(horizontal = 12.dp)) {
+                                Text("创建思维笔记", style = MaterialTheme.typography.labelLarge)
+                            }
+                        }
                         if (check) {
                             IconButton(onClick = { editor.remove(id) }) {
                                 Icon(Icons.Default.Close, "删除清单项", Modifier.size(17.dp), tint = MaterialTheme.colorScheme.outline)

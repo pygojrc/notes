@@ -197,16 +197,24 @@ private fun MainScreen(activity: MainActivity, vm: Notebook) {
                         InkStudio(session.draft.id, edit.original?.sourceHash?.let(vm.transfer::image), { vm.media = null }) { source, png ->
                             vm.saveInk(edit, source, png)
                         }
-                    } else if (edit?.kind == Kind.VOICE) {
-                        VoiceStudio(session.draft.id, { vm.media = null }) { file, duration, peaks ->
-                            vm.saveVoice(edit, file, duration, peaks)
-                        }
                     } else EditorPage(vm, session, ::reminder, ::launch) { callback ->
                         vm.insertImage = { hash ->
                             if (vm.editor === session) callback(hash)
                             else vm.problem = "笔记已切换，请重新插入图片。"
                         }
                         launch(FileAction.IMAGE)
+                    }
+                    if (edit?.kind == Kind.VOICE) {
+                        androidx.compose.ui.window.Dialog(
+                            onDismissRequest = {},
+                            properties = androidx.compose.ui.window.DialogProperties(usePlatformDefaultWidth = false)
+                        ) {
+                            Box(Modifier.fillMaxSize().imePadding(), contentAlignment = Alignment.BottomCenter) {
+                                VoiceStudio(session.draft.id, { vm.media = null }) { file, duration, peaks ->
+                                    vm.saveVoice(edit, file, duration, peaks)
+                                }
+                            }
+                        }
                     }
                 }
                 Panels(activity, vm, ::launch) { pickReminder(activity, vm) }
@@ -286,6 +294,7 @@ private fun EditorPage(
             val target = remember(session) { session.returnToBlock.also { session.returnToBlock = null } }
             NoteEditor(note, session::change, vm.transfer::image, pick, Modifier.weight(1f),
                 currentNote = { session.draft }, undoHistory = session.history, returnTo = target,
+                startMind = if (session.canStartMind) session::startMind else null,
                 onMedia = { kind, after, original -> vm.media = MediaEdit(kind, after, original) })
         }
     }

@@ -14,6 +14,17 @@ class SaveSession(
 ) {
     var draft by mutableStateOf(initial)
         private set
+    internal var fresh = false
+    val canStartMind: Boolean get() = fresh && draft.document.blocks.singleOrNull()?.let {
+        it.kind == Kind.TEXT && it.text.isEmpty() && it.marks.isEmpty()
+    } == true
+
+    fun startMind() {
+        if (!canStartMind) return
+        val next = draft.copy(document = Document(blocks = listOf(Block(kind = Kind.MIND))))
+        if (generation == 0L && !next.hasContent()) draft = next else change(next)
+    }
+
     var returnToBlock: String? = null
     val history by lazy { dev.islan.notes.core.editor.EditHistory(draft) }
     var error by mutableStateOf<String?>(null)

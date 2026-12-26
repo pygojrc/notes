@@ -219,9 +219,9 @@ internal fun PlaybackPanel(
     Surface(
         color = MaterialTheme.colorScheme.surfaceContainerLow,
         shape = RoundedCornerShape(18.dp),
-        modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp)
+        modifier = Modifier.fillMaxWidth().padding(vertical = 3.dp).testTag("clip-$id")
     ) {
-        Column(Modifier.padding(horizontal = 8.dp, vertical = 10.dp)) {
+        Column(Modifier.padding(horizontal = 4.dp, vertical = 3.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 val label = if (clip.active) "暂停播放" else "播放录音"
                 FilledIconButton(
@@ -245,8 +245,8 @@ internal fun PlaybackPanel(
                         }
                     }
                 }
-                Column(Modifier.weight(1f).padding(horizontal = 8.dp)) {
-                    WaveBars(peaks, Modifier.fillMaxWidth().height(48.dp).testTag("voice-seek-$id"), fraction, seek)
+                Column(Modifier.weight(1f).padding(horizontal = 6.dp)) {
+                    WaveBars(peaks, Modifier.fillMaxWidth().height(30.dp).testTag("voice-seek-$id"), fraction, seek)
                     Text("${voiceTime(elapsed)} / ${voiceTime(duration)}", style = MaterialTheme.typography.labelMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }

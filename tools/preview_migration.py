@@ -76,9 +76,10 @@ def contents(path):
 def verify_migration(device, install, launcher, wait_for, legacy, preview):
     def version(package, code):
         details = device("shell", "dumpsys", "package", package)
-        if f"versionName=0.{code}.0" not in details or f"versionCode={code} " not in details:
+        name = {2: "0.2.0", 4: "0.3.1"}[code]
+        if f"versionName={name}" not in details or f"versionCode={code} " not in details:
             raise RuntimeError("预览包版本或包名不符")
-        print(package, f"versionCode={code} versionName=0.{code}.0")
+        print(package, f"versionCode={code} versionName={name}")
         return details
 
     def ui():
@@ -142,7 +143,7 @@ def verify_migration(device, install, launcher, wait_for, legacy, preview):
 
     if digest(legacy.read_bytes()) != PUBLIC_SHA256:
         raise ValueError("需要 v0.2.0 公开预览 APK")
-    print("v0.3.0 preview SHA-256", digest(preview.read_bytes()))
+    print("v0.3.1 preview SHA-256", digest(preview.read_bytes()))
     with tempfile.TemporaryDirectory(dir=".local", prefix="xymigrate-") as directory:
         work = Path(directory)
         sample = work / "XyTest.zip"
@@ -161,7 +162,7 @@ def verify_migration(device, install, launcher, wait_for, legacy, preview):
         device("shell", "am", "force-stop", LEGACY)
         install(preview)
         version(LEGACY, 2)
-        version(CURRENT, 3)
+        version(CURRENT, 4)
         launcher(CURRENT)
         restore(CURRENT, "岛笺备份-")
         device("shell", "am", "force-stop", CURRENT)
@@ -175,7 +176,7 @@ def verify_migration(device, install, launcher, wait_for, legacy, preview):
         tap(CURRENT, "开始录音")
         tap(".permissioncontroller", "permission_deny_button", resource=True)
         find(CURRENT, "未授权麦克风", prefix=True)
-        if "android.permission.RECORD_AUDIO: granted=false" not in version(CURRENT, 3):
+        if "android.permission.RECORD_AUDIO: granted=false" not in version(CURRENT, 4):
             raise RuntimeError("未验证麦克风拒绝状态")
         widgets = device("shell", "dumpsys", "appwidget")
         for package in (LEGACY, CURRENT):

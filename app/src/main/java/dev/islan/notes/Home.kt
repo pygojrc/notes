@@ -113,40 +113,12 @@ fun Home(vm: Notebook) {
             }
         }
         if (!select && query.shelf == Shelf.ACTIVE && vm.readFailure == null) {
-            Row(Modifier.align(Alignment.BottomEnd).padding(end = 22.dp, bottom = 22.dp),
-                horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
-                ExtendedFloatingActionButton(
-                    onClick = { vm.navigate(Entry(null, true, mind = true)) },
-                    modifier = Modifier.semantics { contentDescription = "新建思维笔记" },
-                    containerColor = colors.secondaryContainer, contentColor = colors.onSecondaryContainer,
-                    shape = RoundedCornerShape(22.dp),
-                    icon = {
-                        val tint = colors.onSecondaryContainer
-                        Canvas(Modifier.size(24.dp)) {
-                            val a = Offset(size.width * .12f, center.y)
-                            val b = Offset(size.width * .86f, size.height * .22f)
-                            val c = Offset(b.x, size.height - b.y)
-                            val path = Path().apply {
-                                moveTo(a.x, a.y)
-                                lineTo(center.x, a.y)
-                                moveTo(b.x, b.y)
-                                lineTo(center.x, b.y)
-                                lineTo(center.x, c.y)
-                                lineTo(c.x, c.y)
-                            }
-                            drawPath(path, tint, style = Stroke(1.7.dp.toPx()))
-                            listOf(a,b,c).forEach { drawCircle(tint, 2.8.dp.toPx(), it) }
-                        }
-                    }, text = { Text("导图", fontSize = 16.sp) }
-                )
-                ExtendedFloatingActionButton(
-                    onClick = { vm.navigate(Entry(null, true)) },
-                    modifier = Modifier.semantics { contentDescription = "新建笔记" },
-                    containerColor = colors.primary, contentColor = colors.onPrimary,
-                    shape = RoundedCornerShape(22.dp),
-                    icon = { Icon(Icons.Default.Add, null) }, text = { Text("写笔记", fontSize = 16.sp) }
-                )
-            }
+            FloatingActionButton(
+                onClick = { vm.navigate(Entry(null, true)) },
+                modifier = Modifier.align(Alignment.BottomEnd).padding(22.dp),
+                shape = CircleShape,
+                containerColor = colors.primary, contentColor = colors.onPrimary
+            ) { Icon(Icons.Default.Add, "新建笔记") }
         }
     }
 }
@@ -276,7 +248,7 @@ private fun EmptyNotes(query: Query) {
             search -> "试试更短的关键词或清除筛选"
             query.shelf == Shelf.TRASH -> "移入后会保留，直至你永久删除"
             query.shelf == Shelf.ARCHIVED -> "长按笔记，选择归档"
-            else -> "写笔记或画导图，内容保存在本机"
+            else -> "点加号开始，内容保存在本机"
         }, color = colors.onSurfaceVariant, fontSize = 14.sp)
     }
 }

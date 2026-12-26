@@ -24,7 +24,7 @@ enum class FileAction { IMAGE, BACKUP, MARKDOWN, RESTORE, MAP_PNG, MAP_MD }
 enum class Appearance(val label: String) { SYSTEM("跟随系统"), LIGHT("浅色"), DARK("深色") }
 data class Confirm(val title: String, val message: String, val action: String, val perform: () -> Unit)
 data class MediaEdit(val kind: Kind, val after: String?, val original: Block?, val id: String = original?.id ?: newId())
-data class Entry(val id: String?, val create: Boolean, val mind: Boolean = false)
+data class Entry(val id: String?, val create: Boolean)
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class Notebook(application: Application) : AndroidViewModel(application) {
@@ -150,8 +150,7 @@ class Notebook(application: Application) : AndroidViewModel(application) {
         val next = when {
             request.create -> Note(
                 folderId = query.folderId.takeIf { query.shelf == Shelf.ACTIVE }, openedAt = time,
-                tags = listOfNotNull(query.tag), favorite = query.favorite,
-                document = if (request.mind) Document(blocks = listOf(Block(kind = Kind.MIND))) else Document()
+                tags = listOfNotNull(query.tag), favorite = query.favorite
             )
             request.id != null -> withContext(Dispatchers.IO) {
                 db.get(request.id)?.takeIf { it.deletedAt == null }?.also { db.markOpened(it.id, time) }?.copy(openedAt = time)
@@ -163,7 +162,7 @@ class Notebook(application: Application) : AndroidViewModel(application) {
         }
         sheet = null
         selection = emptySet()
-        editor = next?.let(::session)
+        editor = next?.let(::session)?.apply { fresh = request.create }
     }
 
     suspend fun saveInk(edit: MediaEdit, source: ByteArray, png: ByteArray) {

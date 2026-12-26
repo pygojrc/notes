@@ -57,8 +57,47 @@ class MixedNotesTest {
         tap("返回")
     }
 
+    @Test fun typedBodyCannotBeReplacedByMind() {
+        tap("新建笔记")
+        waitFor(hasContentDescription("笔记选项"))
+        val id = rule.runOnIdle {
+            rule.activity.window.decorView.findViewWithTag<android.widget.EditText>("editor-block-0").setText("保存输入的正文")
+            vm.editor!!.draft.id
+        }
+        rule.onNodeWithText("创建思维笔记").assertDoesNotExist()
+        tap("返回")
+        await { vm.editor == null }
+        assertEquals("保存输入的正文", runBlocking { db.get(id)!!.document.plainText() })
+        purge(id)
+    }
+
+    @Test fun blankMindBackAndTitleSurviveSwitch() {
+        tap("新建笔记")
+        val id = rule.runOnIdle { vm.editor!!.draft.id }
+        rule.onNodeWithText("创建思维笔记").performClick()
+        tap("返回")
+        await { vm.editor == null }
+        assertNull(runBlocking { db.get(id) })
+        tap("新建笔记")
+        waitFor(hasContentDescription("笔记选项"))
+        rule.runOnIdle { rule.activity.window.decorView.findViewWithTag<android.widget.EditText>("editor-title").setText("中文标题") }
+        val before = rule.runOnIdle { vm.editor!!.draft }
+        rule.onNodeWithText("创建思维笔记").performClick()
+        rule.onNodeWithTag("mind-title", true).assertTextContains("中文标题")
+        tap("返回")
+        await { vm.editor == null }
+        val saved = runBlocking { requireNotNull(db.get(before.id)) }
+        assertTrue(saved.document.isMind)
+        assertEquals(before.folderId, saved.folderId)
+        assertEquals(before.tags, saved.tags)
+        purge(saved.id)
+    }
+
     @Test fun mindEntrySavesAndReopensBothViews() {
-        tap("新建思维笔记")
+        rule.onNodeWithContentDescription("新建思维笔记").assertDoesNotExist()
+        rule.onNodeWithText("写笔记").assertDoesNotExist()
+        tap("新建笔记")
+        rule.onNodeWithText("创建思维笔记").performClick()
         await { vm.editor != null }
         val note = requireNotNull(vm.editor).draft
         try {
