@@ -124,3 +124,4 @@ with tempfile.TemporaryDirectory(dir=Path(".local").resolve()) as home:
             if process.poll() is None:
                 process.terminate()
                 process.wait(timeout=40)
+            wait_for(lambda: serial not in command(adb, "devices"), 15)

@@ -55,6 +55,7 @@ def verify():
           "missing extraction rules")
     for variant, name, filename in [
         ("debug", "dev.islan.notes.debug", "app-debug.apk"),
+        ("preview", "dev.islan.notes.preview", "app-preview.apk"),
         ("release", "dev.islan.notes", "app-release-unsigned.apk"),
     ]:
         apk = build / "outputs/apk" / variant / filename
