@@ -1,0 +1,106 @@
+岛笺 0.3.0 本地验证摘录 · versionCode 2 · 更新 2026-12-27 06:01:19 +08:00 · 代码 8d3e8e5bd6fbcda97d9ba4810f9fba1a31b4a625
+
+Gradle（--offline）
+BUILD SUCCESSFUL in 34s
+188 actionable tasks: 40 executed, 148 up-to-date
+
+core/build/test-results/test
+dev.islan.notes.core.ChangesTest tests=4 failures=0 errors=0 skipped=0
+dev.islan.notes.core.ExtendedTest tests=4 failures=0 errors=0 skipped=0
+dev.islan.notes.core.archive.ArchiveTest tests=18 failures=0 errors=0 skipped=0
+dev.islan.notes.core.editor.EditingTest tests=6 failures=0 errors=0 skipped=0
+dev.islan.notes.core.editor.RichTextTest tests=6 failures=0 errors=0 skipped=0
+dev.islan.notes.core.ink.InkTest tests=7 failures=0 errors=0 skipped=0
+dev.islan.notes.core.mind.MindTreeTest tests=11 failures=0 errors=0 skipped=0
+dev.islan.notes.core.voice.VoiceTest tests=6 failures=0 errors=0 skipped=0
+
+app/build/test-results/testDebugUnitTest
+dev.islan.notes.data.SaveSessionTest tests=2 failures=0 errors=0 skipped=0
+dev.islan.notes.device.DeviceContractTest tests=8 failures=0 errors=0 skipped=0
+dev.islan.notes.voice.CaptureTest tests=3 failures=0 errors=0 skipped=0
+
+lint debug
+0 errors, 18 warnings
+
+lint release
+0 errors, 18 warnings
+
+清单与安装包检查
+merged release OK ['android.permission.POST_NOTIFICATIONS', 'android.permission.RECEIVE_BOOT_COMPLETED', 'android.permission.RECORD_AUDIO', 'android.permission.USE_BIOMETRIC', 'android.permission.USE_FINGERPRINT', 'dev.islan.notes.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION']
+app-debug.apk OK ['android.permission.POST_NOTIFICATIONS', 'android.permission.RECEIVE_BOOT_COMPLETED', 'android.permission.RECORD_AUDIO', 'android.permission.USE_BIOMETRIC', 'android.permission.USE_FINGERPRINT', 'dev.islan.notes.debug.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION']
+app-debug.apk cloud and device extraction exclusions OK
+app-preview.apk OK ['android.permission.POST_NOTIFICATIONS', 'android.permission.RECEIVE_BOOT_COMPLETED', 'android.permission.RECORD_AUDIO', 'android.permission.USE_BIOMETRIC', 'android.permission.USE_FINGERPRINT', 'dev.islan.notes.preview.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION']
+app-preview.apk cloud and device extraction exclusions OK
+app-release-unsigned.apk OK ['android.permission.POST_NOTIFICATIONS', 'android.permission.RECEIVE_BOOT_COMPLETED', 'android.permission.RECORD_AUDIO', 'android.permission.USE_BIOMETRIC', 'android.permission.USE_FINGERPRINT', 'dev.islan.notes.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION']
+app-release-unsigned.apk cloud and device extraction exclusions OK
+
+API 33 · airplane mode, Wi-Fi off
+dev.islan.notes.JourneyTest:..
+dev.islan.notes.ManagementTest:..
+dev.islan.notes.MixedNotesTest:...
+dev.islan.notes.OrganizationTest:..
+dev.islan.notes.PickerTest:.
+dev.islan.notes.data.RecoveryTest:...
+dev.islan.notes.data.RoomStoreTest:6000 rows load=757ms list=39ms query=4ms 100 hits .......
+dev.islan.notes.data.TransferTest:...
+dev.islan.notes.data.UpgradeTest:..
+dev.islan.notes.device.DeviceInstrumentedTest:...
+dev.islan.notes.editor.NoteEditorTest:.......
+dev.islan.notes.ink.InkStudioTest:.....
+dev.islan.notes.mind.MindEditorTest:....
+dev.islan.notes.voice.VoiceInstrumentedTest:....
+Time: 98.633
+OK (48 tests)
+OK 已保存后强制停止、启动器重开、同签覆盖安装和再次读取
+
+API 36 · airplane mode, Wi-Fi off
+dev.islan.notes.JourneyTest:..
+dev.islan.notes.ManagementTest:..
+dev.islan.notes.MixedNotesTest:...
+dev.islan.notes.OrganizationTest:..
+dev.islan.notes.PickerTest:.
+dev.islan.notes.data.RecoveryTest:...
+dev.islan.notes.data.RoomStoreTest:6000 rows load=980ms list=91ms query=4ms 100 hits .......
+dev.islan.notes.data.TransferTest:...
+dev.islan.notes.data.UpgradeTest:..
+dev.islan.notes.device.DeviceInstrumentedTest:...
+dev.islan.notes.editor.NoteEditorTest:.......
+dev.islan.notes.ink.InkStudioTest:.....
+dev.islan.notes.mind.MindEditorTest:....
+dev.islan.notes.voice.VoiceInstrumentedTest:....
+Time: 114.058
+OK (48 tests)
+OK 已保存后强制停止、启动器重开、同签覆盖安装和再次读取
+
+API 36 · 公开 0.2.0 覆盖尝试
+dev.islan.notes.preview versionCode=2 versionName=0.2.0
+INSTALL_FAILED_UPDATE_INCOMPATIBLE，验证旧版本仍在
+dev.islan.notes.preview versionCode=2 versionName=0.2.0
+OK 公开旧版拒绝覆盖，旧版本和已保存正文均可重新打开，禁止发布不兼容包
+
+API 33 · 本机同签 0.2.0 覆盖尝试
+dev.islan.notes.preview versionCode=2 versionName=0.2.0
+dev.islan.notes.preview versionCode=3 versionName=0.3.0
+OK 已保存后强制停止、启动器重开、同签覆盖安装和再次读取
+
+v1 · 系统文件选择器往返
+notes=9 folders=3 history=2 blobs=1
+all 3 entry payloads equal
+input SHA-256 3e7a15536632b9405535cc680ed0c1a45847e6e54433e2239504c2ebd8c98286
+output SHA-256 bb231bcf3b7ebb77556a8102e652c1585939d6826dc17f14322302713452424d
+
+v2 · 系统文件选择器往返
+notes=11 folders=3 history=3 blobs=5
+all 7 entry payloads equal
+input SHA-256 c04ca139c3c53c3d15069fa0357707a412d5e9ae37fd1b32d544dcaddcc0c916
+output SHA-256 7b9ff439c8a56d9ffd1ca2745177ea2f74e297b56908fe09ba1733fa693bc2fc
+
+v1 · 8d3e8e5 复验
+all 3 entry payloads equal
+input SHA-256 3e7a15536632b9405535cc680ed0c1a45847e6e54433e2239504c2ebd8c98286
+output SHA-256 f53720eeb4feaac486609c12fa4b74335e90b33e60f16bdb951315eaf47a7c63
+
+v2 · 6000 条替换确认后等待 0.15 秒强停，比较原库与重开后快照
+all 9 entry payloads equal
+input SHA-256 7784cb2022fa61723e635f520e686801af0e7d1eea8f2048332acae9fa5794d6
+output SHA-256 1d0edaf86b41339c4816aa5a6e7e866f847545e9959fbc2c32e2dcc70ce02f29
