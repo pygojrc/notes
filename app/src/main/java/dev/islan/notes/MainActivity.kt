@@ -2,6 +2,7 @@ package dev.islan.notes
 
 import android.Manifest
 import android.app.Activity
+import android.app.Dialog
 import android.app.DatePickerDialog
 import android.app.TimePickerDialog
 import android.content.Intent
@@ -23,7 +24,9 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.*
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.platform.LocalView
-import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.ui.unit.*
 import androidx.core.view.WindowCompat
 import androidx.fragment.app.FragmentActivity
@@ -35,6 +38,14 @@ import java.util.Calendar
 
 class MainActivity : FragmentActivity() {
     private val vm by viewModels<Notebook>()
+
+    private var nativePicker: Dialog? = null
+
+    fun showPicker(dialog: Dialog) {
+        nativePicker = dialog
+        dialog.setOnDismissListener { if (nativePicker === dialog) nativePicker = null }
+        dialog.show()
+    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -61,6 +72,7 @@ class MainActivity : FragmentActivity() {
     }
 
     override fun onStop() {
+        nativePicker?.dismiss()
         if (vm.lockEnabled && !isChangingConfigurations) vm.locked = true
         super.onStop()
     }
@@ -83,6 +95,15 @@ private fun documentIntent(action: FileAction): Intent {
 private fun MainScreen(activity: MainActivity, vm: Notebook) {
     val light = MaterialTheme.colorScheme.background.luminance() > 0.5
     val view = LocalView.current
+    val focus = LocalFocusManager.current
+    val keyboard = LocalSoftwareKeyboardController.current
+    val query by vm.observeQuery().collectAsStateWithLifecycle()
+    LaunchedEffect(vm.editor, vm.sheet, vm.locked) {
+        if (vm.editor == null || vm.sheet != null || vm.locked) {
+            focus.clearFocus(force = true)
+            keyboard?.hide()
+        }
+    }
     SideEffect {
         WindowCompat.getInsetsController(activity.window, view).apply {
             isAppearanceLightStatusBars = light
@@ -145,13 +166,13 @@ private fun MainScreen(activity: MainActivity, vm: Notebook) {
                 }
                 val session = vm.editor
                 BackHandler(vm.busy || session != null || vm.selection.isNotEmpty() ||
-                    vm.query.shelf != Shelf.ACTIVE || vm.query.folderId != null || vm.query.search.isNotEmpty()) {
+                    query.shelf != Shelf.ACTIVE || query.folderId != null || query.search.isNotEmpty()) {
                     when {
                         vm.busy -> Unit
                         session != null -> vm.closeEditor()
                         vm.selection.isNotEmpty() -> vm.selection = emptySet()
-                        vm.query.search.isNotEmpty() -> vm.filter(vm.query.copy(search = ""))
-                        else -> vm.filter(Query(order = vm.query.order))
+                        query.search.isNotEmpty() -> vm.filter(query.copy(search = ""))
+                        else -> vm.filter(Query(order = query.order))
                     }
                 }
                 if (session == null) Home(vm)
@@ -246,16 +267,15 @@ private fun pickReminder(activity: MainActivity, vm: Notebook) {
         set(Calendar.SECOND, 0)
         set(Calendar.MILLISECOND, 0)
     }
-    DatePickerDialog(activity, { _, y, m, d ->
+    activity.showPicker(DatePickerDialog(activity, { _, y, m, d ->
         time.set(y, m, d)
-        TimePickerDialog(activity, { _, h, min ->
+        activity.showPicker(TimePickerDialog(activity, { _, h, min ->
             time.set(Calendar.HOUR_OF_DAY, h)
             time.set(Calendar.MINUTE, min)
             if (time.timeInMillis <= System.currentTimeMillis()) vm.problem = "请选择将来的时间。"
             else if (vm.editor === session && !vm.locked) session.change(session.draft.copy(reminderAt = time.timeInMillis))
-        }, time.get(Calendar.HOUR_OF_DAY), time.get(Calendar.MINUTE), DateFormat.is24HourFormat(activity)).show()
+        }, time.get(Calendar.HOUR_OF_DAY), time.get(Calendar.MINUTE), DateFormat.is24HourFormat(activity)))
     }, time.get(Calendar.YEAR), time.get(Calendar.MONTH), time.get(Calendar.DAY_OF_MONTH)).apply {
         datePicker.minDate = System.currentTimeMillis()
-        show()
-    }
+    })
 }

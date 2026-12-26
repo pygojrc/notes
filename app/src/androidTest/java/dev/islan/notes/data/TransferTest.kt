@@ -75,4 +75,24 @@ class TransferTest {
             root.deleteRecursively()
         }
     }
+
+    @Test fun cleanupSkipsInFlightFilesAndExportDetectsShortWrites() {
+        val root = File(context.cacheDir, newId()).apply { mkdirs() }
+        try {
+            openStore(context, db).use { store ->
+                val old = Transfer(root, store).temporary()
+                val active = Transfer(root, store)
+                val file = active.temporary().apply { writeText("完整") }
+                active.clearStaging()
+                assertFalse(old.exists())
+                assertTrue(file.exists())
+                active.verifyExport(file, "完整".byteInputStream())
+                assertTrue(runCatching { active.verifyExport(file, "完".byteInputStream()) }.isFailure)
+                assertTrue(runCatching { active.verifyExport(file, "相同".byteInputStream()) }.isFailure)
+            }
+        } finally {
+            context.deleteDatabase(db)
+            root.deleteRecursively()
+        }
+    }
 }

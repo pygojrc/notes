@@ -19,6 +19,8 @@ private val light = lightColorScheme(
     primary = Color(0xFF146354), onPrimary = Color.White,
     secondary = Color(0xFF94603A), tertiary = Color(0xFFB65B2F),
     primaryContainer = Color(0xFFCDECE0), onPrimaryContainer = Color(0xFF104F42),
+    secondaryContainer = Color(0xFFCDECE0), onSecondaryContainer = Color(0xFF104F42),
+    surfaceContainerHigh = Color(0xFFFFFEFA),
     background = Color(0xFFF5F6F1), surface = Color(0xFFFFFEFA),
     surfaceContainerLow = Color(0xFFF2F4EE), surfaceContainer = Color(0xFFE9EDE6),
     onBackground = Color(0xFF1C302A), onSurface = Color(0xFF1C302A),
@@ -28,6 +30,8 @@ private val dark = darkColorScheme(
     primary = Color(0xFF9EDCC6), onPrimary = Color(0xFF083D33),
     secondary = Color(0xFFFFC292), tertiary = Color(0xFFFFB078),
     primaryContainer = Color(0xFF214F44), onPrimaryContainer = Color(0xFFCDECE0),
+    secondaryContainer = Color(0xFF214F44), onSecondaryContainer = Color(0xFFCDECE0),
+    surfaceContainerHigh = Color(0xFF263731),
     background = Color(0xFF101815), surface = Color(0xFF1C2723),
     surfaceContainerLow = Color(0xFF1B2722), surfaceContainer = Color(0xFF263731),
     onBackground = Color(0xFFEBF1EB), onSurface = Color(0xFFEBF1EB),
@@ -80,7 +84,7 @@ enum class Glyph(val lines: String) {
 }
 
 @Composable
-fun Symbol(glyph: Glyph, label: String? = null, modifier: Modifier = Modifier, tint: Color = LocalContentColor.current) {
+fun Symbol(glyph: Glyph, modifier: Modifier = Modifier, label: String? = null, tint: Color = LocalContentColor.current) {
     val path = remember(glyph) { PathParser().parsePathString(glyph.lines).toPath() }
     Canvas(modifier.size(23.dp).semantics { if (label != null) contentDescription = label }) {
         scale(size.minDimension / 24f, pivot = androidx.compose.ui.geometry.Offset.Zero) {
@@ -91,5 +95,5 @@ fun Symbol(glyph: Glyph, label: String? = null, modifier: Modifier = Modifier, t
 
 @Composable
 fun GlyphButton(glyph: Glyph, label: String, onClick: () -> Unit) {
-    IconButton(onClick) { Symbol(glyph, label) }
+    IconButton(onClick) { Symbol(glyph, label = label) }
 }

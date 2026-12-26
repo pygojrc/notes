@@ -15,7 +15,8 @@ class Prepared internal constructor(val snapshot: Snapshot, val stage: File) : C
 
 class Transfer(private val root: File, private val store: Store) {
     private val pictures = root.resolve("images")
-    private val work = root.resolve("transfer")
+    private val sessions = root.resolve("transfer")
+    private val work = sessions.resolve(newId())
     private val hashPattern = Regex("[0-9a-f]{64}")
 
     fun image(hash: String): File {
@@ -56,6 +57,22 @@ class Transfer(private val root: File, private val store: Store) {
         }
     }
 
+    fun verifyExport(file: File, input: InputStream) {
+        val expected = file.length()
+        val digest = MessageDigest.getInstance("SHA-256")
+        val buffer = ByteArray(65536)
+        var total = 0L
+        while (total <= expected) {
+            val bytes = input.read(buffer)
+            if (bytes < 0) break
+            digest.update(buffer, 0, bytes)
+            total += bytes
+        }
+        require(total == expected && digest.digest().hex() == file.sha256()) {
+            "导出文件回读不一致，请勿使用该文件，检查空间后重新导出。"
+        }
+    }
+
     fun prepare(input: InputStream): Prepared {
         val source = temporary()
         val stage = work.resolve(newId())
@@ -89,7 +106,7 @@ class Transfer(private val root: File, private val store: Store) {
     }
 
     fun clearStaging() {
-        work.listFiles()?.forEach { it.deleteRecursively() }
+        sessions.listFiles()?.filterNot { it == work }?.forEach { it.deleteRecursively() }
     }
 
     companion object {
@@ -127,8 +144,10 @@ private fun File.sha256(): String {
             digest.update(buffer, 0, size)
         }
     }
-    return digest.digest().joinToString("") { "%02x".format(it) }
+    return digest.digest().hex()
 }
+
+private fun ByteArray.hex() = joinToString("") { "%02x".format(it) }
 
 private fun File.imageMime(): String {
     var mime = ""

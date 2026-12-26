@@ -3,7 +3,7 @@ package dev.islan.notes
 import android.app.Application
 import android.content.Intent
 import android.net.Uri
-import android.provider.DocumentsContract
+import androidx.core.content.edit
 import androidx.compose.runtime.*
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
@@ -12,7 +12,7 @@ import dev.islan.notes.data.*
 import dev.islan.notes.device.Device
 import kotlinx.coroutines.*
 import kotlinx.coroutines.flow.*
-import java.io.File
+import kotlinx.serialization.SerializationException
 
 enum class Sheet { SETTINGS, FOLDERS, MOVE, COLOR, ACTIONS, HISTORY, REMINDER, SORT }
 enum class FileAction { IMAGE, BACKUP, MARKDOWN, RESTORE }
@@ -53,7 +53,7 @@ class Notebook(application: Application) : AndroidViewModel(application) {
     private val queryState = MutableStateFlow(Query(order = Order.valueOf(preferences.getString("order", "UPDATED")!!)))
     val query get() = queryState.value
 
-    private fun readError(error: Throwable) {
+    private fun readError() {
         readFailure = "无法打开本机笔记。原始数据已保留，请检查可用空间后重试。"
     }
 
@@ -62,11 +62,11 @@ class Notebook(application: Application) : AndroidViewModel(application) {
             flow {
                 if (query.search.isNotEmpty()) delay(100)
                 emitAll(db.watch(query))
-            }.catch { readError(it) }
+            }.catch { readError() }
         }
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
 
-    val folders = retryCount.flatMapLatest { db.folders().catch { readError(it) } }
+    val folders = retryCount.flatMapLatest { db.folders().catch { readError() } }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
 
     fun retryRead() {
@@ -75,7 +75,7 @@ class Notebook(application: Application) : AndroidViewModel(application) {
     }
 
     fun filter(next: Query) {
-        if (next.order != query.order) preferences.edit().putString("order", next.order.name).apply()
+        if (next.order != query.order) preferences.edit { putString("order", next.order.name) }
         queryState.value = next
         selection = emptySet()
         sheet = null
@@ -85,12 +85,12 @@ class Notebook(application: Application) : AndroidViewModel(application) {
 
     fun toggleGrid() {
         grid = !grid
-        preferences.edit().putBoolean("grid", grid).apply()
+        preferences.edit { putBoolean("grid", grid) }
     }
 
     fun appearance(next: Appearance) {
         theme = next
-        preferences.edit().putString("theme", next.name).apply()
+        preferences.edit { putString("theme", next.name) }
     }
 
     private fun task(action: suspend () -> Unit) {
@@ -104,6 +104,7 @@ class Notebook(application: Application) : AndroidViewModel(application) {
             } catch (e: Exception) {
                 problem = when (e) {
                     is android.database.sqlite.SQLiteConstraintException -> "名称重复或关联已失效，请检查后重试。"
+                    is SerializationException -> "文件内容无法解析，原始数据已保留。"
                     is IllegalArgumentException -> e.message?.take(130) ?: "文件或输入不符合要求。"
                     is SecurityException -> "没有访问权限，请重新选择本机文件。"
                     else -> "操作未完成，请检查文件是否完整、空间是否充足，再重试。"
@@ -260,6 +261,8 @@ class Notebook(application: Application) : AndroidViewModel(application) {
                             requireNotNull(resolver.openOutputStream(uri, "wt")).use { target ->
                                 file.inputStream().use { source -> source.copyTo(target) }
                             }
+                            requireNotNull(resolver.openInputStream(uri)) { "文件已写入，未能回读验证。" }
+                                .use { transfer.verifyExport(file, it) }
                         } finally {
                             file.delete()
                         }

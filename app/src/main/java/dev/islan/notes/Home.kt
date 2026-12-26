@@ -145,7 +145,7 @@ private fun NoteCard(
             Text(label, Modifier.weight(1f), fontSize = 17.sp, fontWeight = FontWeight.SemiBold,
                 lineHeight = 25.sp, maxLines = 2, overflow = TextOverflow.Ellipsis)
             if (selected) Icon(Icons.Default.Check, "已选", tint = colors.primary, modifier = Modifier.size(18.dp))
-            else if (note.pinned) Symbol(Glyph.Pin, "已置顶", Modifier.size(18.dp), colors.primary)
+            else if (note.pinned) Symbol(Glyph.Pin, Modifier.size(18.dp), "已置顶", colors.primary)
         }
         val preview = if (note.title.isBlank()) note.preview.trim().substringAfter('\n', "") else note.preview.trim()
         if (preview.isNotEmpty()) Text(preview, fontSize = 14.sp, lineHeight = 22.sp,
@@ -153,11 +153,11 @@ private fun NoteCard(
         if (folder != null || note.tasks > 0 || note.images > 0 || note.reminderAt != null) {
             Row(horizontalArrangement = Arrangement.spacedBy(5.dp), verticalAlignment = Alignment.CenterVertically) {
                 if (note.tasks > 0) {
-                    Symbol(Glyph.Tasks, "清单", Modifier.size(16.dp), colors.primary)
+                    Symbol(Glyph.Tasks, Modifier.size(16.dp), "清单", colors.primary)
                     Text("${note.completed}/${note.tasks}", fontSize = 12.sp, color = colors.primary)
                 }
-                if (note.images > 0) Symbol(Glyph.Picture, "含图片", Modifier.size(16.dp), colors.primary)
-                if (note.reminderAt != null) Symbol(Glyph.Clock, "有提醒", Modifier.size(16.dp), colors.primary)
+                if (note.images > 0) Symbol(Glyph.Picture, Modifier.size(16.dp), "含图片", colors.primary)
+                if (note.reminderAt != null) Symbol(Glyph.Clock, Modifier.size(16.dp), "有提醒", colors.primary)
                 if (folder != null) Text(folder, color = colors.primary, maxLines = 1, overflow = TextOverflow.Ellipsis, fontSize = 12.sp)
             }
         }
