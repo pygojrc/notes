@@ -4,6 +4,7 @@ import androidx.compose.runtime.*
 import androidx.compose.material.*
 import androidx.compose.foundation.*
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.relocation.*
 import androidx.compose.foundation.gestures.*
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.*
@@ -143,6 +144,17 @@ class FormattingSelection {
                             Kind.VOICE -> Wave(w.audio,w.db.blobs.resolve(b.hash!!),b) {w.message=it}
                             else -> {
                                 var v by remember { mutableStateOf(TextFieldValue(b.text)) }
+                                val reveal=remember { BringIntoViewRequester() }
+                                var layout by remember { mutableStateOf<TextLayoutResult?>(null) }
+                                var editing by remember { mutableStateOf(false) }
+                                LaunchedEffect(layout,v.selection,editing) {
+                                    val text=layout ?: return@LaunchedEffect
+                                    if(editing && text.layoutInput.text.text==v.text) {
+                                        withFrameNanos { }
+                                        val caret=text.getCursorRect(v.selection.end.coerceIn(0,v.text.length))
+                                        reveal.bringIntoView(caret.copy(bottom=caret.bottom+caret.height))
+                                    }
+                                }
                                 val styled=buildAnnotatedString {
                                     append(b.text)
                                     b.marks.forEach { m -> addStyle(when(m.style) {
@@ -159,11 +171,11 @@ class FormattingSelection {
                                         if(b.text!=next.text)d.replace(if(mind)b.copy(text=next.text) else b.edited(next.text))
                                         v=next
                                     }
-                                },Modifier.fillMaxWidth().onFocusChanged { if(it.isFocused){ d.anchor=b.id; selection.observe(b,v.selection) } }
+                                },Modifier.fillMaxWidth().onFocusChanged { editing=it.isFocused; if(it.isFocused){ d.anchor=b.id; selection.observe(b,v.selection) } }
                                     .onPreviewKeyEvent { if(it.type==KeyEventType.KeyDown && !it.isCtrlPressed)selection.clear(); false }
                                     .pointerInput(b.id) { awaitEachGesture { awaitFirstDown(false,PointerEventPass.Initial); selection.clear() } }
-                                    .padding(vertical=8.dp),
-                                    readOnly=trashed,cursorBrush=SolidColor(primary),
+                                    .padding(vertical=8.dp).bringIntoViewRequester(reveal),
+                                    onTextLayout={ layout=it },readOnly=trashed,cursorBrush=SolidColor(primary),
                                     textStyle=TextStyle(color=color,fontSize=17.sp,lineHeight=27.sp,textDecoration=if(b.checked)TextDecoration.LineThrough else null),
                                     decorationBox={ if(b.text.isEmpty())Text(if(mind)"输入主题" else "开始书写",color=color.copy(.34f)); it() })
                             }

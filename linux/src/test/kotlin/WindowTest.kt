@@ -5,6 +5,17 @@ import java.nio.file.Files
 import kotlin.test.*
 
 class WindowTest {
+    @Test fun activationIsConsumedOnce() {
+        val dir=Files.createTempDirectory("activation").toFile()
+        try {
+            DesktopStore(dir).use { db ->
+                assertFalse(db.consumeActivation())
+                assertFailsWith<AlreadyRunning> { DesktopStore(dir) }
+                assertTrue(db.consumeActivation())
+                assertFalse(db.consumeActivation())
+            }
+        } finally { dir.deleteRecursively() }
+    }
     @Test fun leaveSavesAndDeletedNotesStaySeparate() {
         val root=Files.createTempDirectory("window").toFile()
         try {
