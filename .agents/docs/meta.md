@@ -1,9 +1,10 @@
 # 文档索引
 
-versionCode 10 · 更新 2026-12-27 14:07:44 +08:00 · Git 核验基线 2564000 · Android 0.3.1、Linux 0.1.2
+versionCode 11 · 更新 2026-12-27 14:22:23 +08:00 · Git 核验基线 fdb3a45 · Android 0.3.1、Linux 0.1.3
 
 | 入口 | 用途 |
 |---|---|
+| [Linux 0.1.3 笔触](../../docs/LINUX_013.md) | 画笔图标、七色选择、同色笔迹对照 |
 | [Linux 0.1.2 涂鸦](../../docs/LINUX_012.md) | 笔迹、缩放、草稿、跨端和打印用 PNG |
 | [Linux 0.1.1 修订](../../docs/LINUX_011.md) | KDE 入口、分数缩放与 Fcitx5 光标跟随 |
 | [Linux 安装与迁移](../../docs/LINUX.md) | 桌面操作、XDG 数据位置、跨端备份与独立构建 |
