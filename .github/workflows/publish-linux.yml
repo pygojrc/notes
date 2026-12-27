@@ -1,4 +1,4 @@
-name: Publish Linux 0.1.1
+name: Publish Linux 0.1.1-2
 on:
   push:
     branches: [main]
@@ -8,7 +8,7 @@ permissions: {}
 
 jobs:
   verify:
-    if: github.repository == 'pygojrc/notes' && github.event.before == '286dc086fdceb1a3e0006239603c3a7490ae6bfe'
+    if: github.repository == 'pygojrc/notes' && github.event.before == '281133df2c9e543fcc10346e27896c7e096214c5'
     runs-on: ubuntu-latest
     timeout-minutes: 20
     permissions:
@@ -28,13 +28,13 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
-          git diff --exit-code 6f0378cc041161c02ab45f217c700dbf96d029d8 HEAD -- linux shared
+          git diff --exit-code 219a69b9ea693da030e4c1a54dc3fe5d1ccbf6fe HEAD -- linux shared
           git diff --exit-code c67857de9e40a1a2b6f1992fd42a031fe469647c HEAD -- android shared
-          for run in 52063278664 52058441390; do
+          for run in 52064080784 52058441390; do
             test "$(gh api repos/pygojrc/notes/actions/runs/$run --jq .conclusion)" = success
           done
-          gh api repos/pygojrc/notes/actions/artifacts/17957043920/zip > reviewed.zip
-          echo '51f7b98bc704a31e6ebe2fc0386275abf8cd59ff5cc1cf15aebaf184ca71e833  reviewed.zip' | sha256sum -c -
+          gh api repos/pygojrc/notes/actions/artifacts/17957547001/zip > reviewed.zip
+          echo '1b20380e7d7c333c4d5faad867e37bedc299716c5a6782b398517015648c7a1a  reviewed.zip' | sha256sum -c -
           mkdir -p linux/build/release
           unzip -q reviewed.zip -d linux/build/release
       - name: Check Debian and portable payloads
@@ -68,7 +68,7 @@ jobs:
           sha256sum -c SHA256SUMS
       - uses: actions/upload-artifact@v4
         with:
-          name: linux-0.1.1-verified
+          name: linux-0.1.1-2-verified
           path: linux/build/release/
           retention-days: 7
   publish:
@@ -80,19 +80,19 @@ jobs:
     steps:
       - uses: actions/download-artifact@v4
         with:
-          name: linux-0.1.1-verified
+          name: linux-0.1.1-2-verified
       - name: Publish exact assets and check anonymous downloads
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
           sha256sum -c SHA256SUMS
-          tag=linux-v0.1.1
+          tag=linux-v0.1.1-2
           repo=pygojrc/notes
           test -z "$(git ls-remote --tags https://github.com/$repo.git refs/tags/$tag)"
           gh release create "$tag" -R "$repo" --target "$GITHUB_SHA" --latest=false \
-            --title "小鱼笔记 Linux 0.1.1" \
-            --notes "修复 KDE 菜单启动、分数缩放和 Fcitx5 拼音候选窗位置。升级前请保存并退出旧版。适用于 x86-64 Linux，需 Java 17 或以上桌面运行环境。离线存储，备份为明文 ZIP，恢复会替换整个库。请先备份。Android 版本和签名保持不变。[安装、跨端迁移、测试与限制](https://github.com/$repo/blob/$tag/docs/LINUX.md)" \
+            --title "小鱼笔记 Linux 0.1.1（修订 2）" \
+            --notes "修复确认拼音后立即切换输入框时文字错投的问题，建议首批用户升级。修复 KDE 菜单启动、分数缩放和 Fcitx5 拼音候选窗位置。升级前请保存并退出旧版。适用于 x86-64 Linux，需 Java 17 或以上桌面运行环境。离线存储，备份为明文 ZIP，恢复会替换整个库。请先备份。Android 版本和签名保持不变。[安装、跨端迁移、测试与限制](https://github.com/$repo/blob/$tag/docs/LINUX.md)" \
             PKGBUILD SHA256SUMS *.tar.xz *.deb *.pkg.tar.zst
           unset GH_TOKEN
           mkdir downloaded
