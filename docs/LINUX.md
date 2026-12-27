@@ -1,6 +1,8 @@
-# 小鱼笔记 Linux 0.1.1
+# 小鱼笔记 Linux 0.1.2
 
-[下载页面](https://github.com/pygojrc/notes/releases/tag/linux-v0.1.1-2) · [Android 0.3.1](PATCH_031.md) · [备份格式](FORMAT.md) · [合成样本](../shared/fixtures/README.md)
+[涂鸦操作与验收记录](LINUX_012.md)
+
+[下载页面](https://github.com/pygojrc/notes/releases/tag/linux-v0.1.2) · [Android 0.3.1](PATCH_031.md) · [备份格式](FORMAT.md) · [合成样本](../shared/fixtures/README.md)
 
 ## 安装
 
@@ -8,10 +10,10 @@
 
 把安装文件和 SHA256SUMS 放入同一目录。只下载部分文件时运行 `sha256sum --ignore-missing -c SHA256SUMS`，确认目标文件为 OK。
 
-- Kubuntu、Ubuntu、Debian 可运行 `sudo apt install ./xiaoyu-notes_0.1.1-2_amd64.deb`，从应用菜单启动。卸载使用 `sudo apt remove xiaoyu-notes`。
-- Manjaro、Arch 可运行 `sudo pacman -U ./xiaoyu-notes-0.1.1-2-x86_64.pkg.tar.zst`。保留系统包验证策略，系统拒绝本地包时可使用下一种方式或便携版。卸载使用 `sudo pacman -R xiaoyu-notes`。
+- Kubuntu、Ubuntu、Debian 可运行 `sudo apt install ./xiaoyu-notes_0.1.2-1_amd64.deb`，从应用菜单启动。卸载使用 `sudo apt remove xiaoyu-notes`。
+- Manjaro、Arch 可运行 `sudo pacman -U ./xiaoyu-notes-0.1.2-1-x86_64.pkg.tar.zst`。保留系统包验证策略，系统拒绝本地包时可使用下一种方式或便携版。卸载使用 `sudo pacman -R xiaoyu-notes`。
 - 独立构建 Arch 包时，将同一版本的 PKGBUILD 和便携压缩包放在空目录。检查脚本后用普通用户运行 `makepkg -si`。脚本会核对压缩包的 SHA-256。
-- 便携版需本机已安装 Java。在空目录运行 `tar -xf xiaoyu-notes-0.1.1-linux-x86_64.tar.xz`，再运行 `./xiaoyu-notes-0.1.1/xiaoyu-notes`。数据位置与系统安装版相同。
+- 便携版需本机已安装 Java。在空目录运行 `tar -xf xiaoyu-notes-0.1.2-linux-x86_64.tar.xz`，再运行 `./xiaoyu-notes-0.1.2/xiaoyu-notes`。数据位置与系统安装版相同。
 
 程序包不含签名私钥或 Android 安装包。校验和用于核对文件完整性，并非独立签名。卸载软件保留用户数据。多份安装共享一个数据目录，同时只允许一个写入进程。
 
