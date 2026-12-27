@@ -42,7 +42,7 @@ class CaretBridge(private val window:Window,script:String):KeyEventDispatcher,Au
     private val replies=LinkedBlockingQueue<String>()
     private val manager=KeyboardFocusManager.getCurrentKeyboardFocusManager()
     private var current:Component?=null
-    private var field:java.awt.im.InputMethodRequests?=null
+    @Volatile private var field:java.awt.im.InputMethodRequests?=null
     private var last:Rectangle?=null
     private var suppress=false
     private val timer=Timer(60) { update() }
@@ -53,9 +53,10 @@ class CaretBridge(private val window:Window,script:String):KeyEventDispatcher,Au
                 for(line in lines) {
                     if(line.startsWith("C")) {
                         val text=String(Base64.getDecoder().decode(line.drop(1)),Charsets.UTF_8)
+                        val session=field
                         EventQueue.invokeLater {
                             val target=current
-                            if(target!=null && target.isShowing && text.isNotEmpty()) {
+                            if(target!=null && target.isShowing && text.isNotEmpty() && session!=null && target.inputMethodRequests===session) {
                                 target.dispatchEvent(InputMethodEvent(target,InputMethodEvent.INPUT_METHOD_TEXT_CHANGED,
                                     AttributedString(text).iterator,text.length,null,null))
                             }
@@ -114,8 +115,14 @@ class CaretBridge(private val window:Window,script:String):KeyEventDispatcher,Au
         return runCatching {
             send("K $sym $state ${if(up)1 else 0} ${e.`when` and 0xffffffffL}")
             val answer=replies.poll(450,TimeUnit.MILLISECONDS) ?: error("输入法无响应")
-            if(!up)suppress=answer=="1"
-            answer=="1"
+            val handled=answer.startsWith("1:")
+            val text=String(Base64.getDecoder().decode(answer.substringAfter(':')),Charsets.UTF_8)
+            if(text.isNotEmpty()) {
+                e.component.dispatchEvent(InputMethodEvent(e.component,InputMethodEvent.INPUT_METHOD_TEXT_CHANGED,
+                    AttributedString(text).iterator,text.length,null,null))
+            }
+            if(!up)suppress=handled
+            handled
         }.getOrElse { close();false }
     }
 
