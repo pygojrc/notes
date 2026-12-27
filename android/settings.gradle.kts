@@ -14,3 +14,4 @@ dependencyResolutionManagement {
 }
 rootProject.name = "XiaoyuNotes"
 include(":core", ":app")
+project(":core").projectDir = file("../shared/core")
