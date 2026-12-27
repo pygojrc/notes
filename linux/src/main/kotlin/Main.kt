@@ -195,7 +195,7 @@ fun main(args:Array<String>) {
             Nav("从 ZIP 恢复…") { w.guard { w.pick(window)?.let { w.prepare(it) } } }
             Nav("导出 Markdown 与附件") { w.guard { w.pick(window,"小鱼笔记Markdown.zip")?.let { w.db.export(it,true); w.dismiss() } } }
         }
-                        Dialogs(w)
+                        Dialogs(w,window)
                     }
                     }
                 }

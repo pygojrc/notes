@@ -5,7 +5,7 @@ cd "$(dirname "$0")/.."
 ./packaging/test-launcher.sh
 ./gradlew --no-daemon test installDist
 name=xiaoyu-notes
-version=0.1.1
+version=0.1.2
 out="$PWD/build/release"
 mkdir -p "$out"
 tmp=$(mktemp -d "$PWD/build/pack.XXXXXXXX")
@@ -40,13 +40,13 @@ install -Dm644 "$app/$name.png" "$deb/usr/share/icons/hicolor/192x192/apps/$name
 install -Dm644 "$app/LICENSE" "$deb/usr/share/doc/$name/copyright"
 cat >"$deb/DEBIAN/control" <<END
 Package: $name
-Version: $version-2
+Version: $version-1
 Architecture: amd64
 Maintainer: Xiaoyu Notes <pygojrc@users.noreply.github.com>
 Depends: java17-runtime | java21-runtime | default-jre (>= 2:1.17), libxext6, libxrender1, libgl1, libfontconfig1, x11-xserver-utils, python3-gi
 Recommends: libnotify-bin, fonts-noto-cjk
 Description: Offline notes with ink, voice and mind maps
 END
-dpkg-deb --root-owner-group --build "$deb" "$out/${name}_${version}-2_amd64.deb"
+dpkg-deb --root-owner-group --build "$deb" "$out/${name}_${version}-1_amd64.deb"
 cd "$out"
-sha256sum "$bundle" PKGBUILD "${name}_${version}-2_amd64.deb" >SHA256SUMS
+sha256sum "$bundle" PKGBUILD "${name}_${version}-1_amd64.deb" >SHA256SUMS

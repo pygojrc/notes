@@ -89,6 +89,15 @@ class StoreTest {
             val target=File("build/linux-edited.zip")
             db.export(target)
             assertEquals(original.copy(notes=original.notes.map { if(it.id==changed.id)changed else it }),read(target))
+            val w=Workspace(db)
+            w.create()
+            val strokes=dev.islan.notes.core.ink.Brush.entries.mapIndexed { i,b ->
+                dev.islan.notes.core.ink.InkStroke(b,0xff145f59.toInt(),20,listOf(dev.islan.notes.core.ink.InkPoint(100+i*100,120,255)))
+            }
+            saveDrawing(w,w.draft!!,newId(),dev.islan.notes.core.ink.InkPage(true,strokes))
+            val withInk=File("build/linux-ink.zip")
+            db.export(withInk)
+            assertEquals(db.snapshot(),read(withInk))
         }
     }
 }

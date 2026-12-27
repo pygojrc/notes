@@ -4,7 +4,7 @@ plugins {
     id("org.jetbrains.kotlin.plugin.compose") version "2.2.20"
     application
 }
-version = "0.1.1"
+version = "0.1.2"
 project(":core").layout.buildDirectory.set(layout.buildDirectory.dir("shared-core"))
 kotlin { compilerOptions.jvmTarget.set(org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_17) }
 java { sourceCompatibility = JavaVersion.VERSION_17; targetCompatibility = JavaVersion.VERSION_17 }
