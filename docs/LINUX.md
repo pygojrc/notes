@@ -1,6 +1,6 @@
-# 小鱼笔记 Linux 0.1.0
+# 小鱼笔记 Linux 0.1.1
 
-[下载页面](https://github.com/pygojrc/notes/releases/tag/linux-v0.1.0) · [Android 0.3.1](PATCH_031.md) · [备份格式](FORMAT.md) · [合成样本](../shared/fixtures/README.md)
+[下载页面](https://github.com/pygojrc/notes/releases/tag/linux-v0.1.1) · [Android 0.3.1](PATCH_031.md) · [备份格式](FORMAT.md) · [合成样本](../shared/fixtures/README.md)
 
 ## 安装
 
@@ -8,12 +8,20 @@
 
 把安装文件和 SHA256SUMS 放入同一目录。只下载部分文件时运行 `sha256sum --ignore-missing -c SHA256SUMS`，确认目标文件为 OK。
 
-- Kubuntu、Ubuntu、Debian 可运行 `sudo apt install ./xiaoyu-notes_0.1.0-1_amd64.deb`，从应用菜单启动。卸载使用 `sudo apt remove xiaoyu-notes`。
-- Manjaro、Arch 可运行 `sudo pacman -U ./xiaoyu-notes-0.1.0-1-x86_64.pkg.tar.zst`。保留系统包验证策略，系统拒绝本地包时可使用下一种方式或便携版。卸载使用 `sudo pacman -R xiaoyu-notes`。
+- Kubuntu、Ubuntu、Debian 可运行 `sudo apt install ./xiaoyu-notes_0.1.1-1_amd64.deb`，从应用菜单启动。卸载使用 `sudo apt remove xiaoyu-notes`。
+- Manjaro、Arch 可运行 `sudo pacman -U ./xiaoyu-notes-0.1.1-1-x86_64.pkg.tar.zst`。保留系统包验证策略，系统拒绝本地包时可使用下一种方式或便携版。卸载使用 `sudo pacman -R xiaoyu-notes`。
 - 独立构建 Arch 包时，将同一版本的 PKGBUILD 和便携压缩包放在空目录。检查脚本后用普通用户运行 `makepkg -si`。脚本会核对压缩包的 SHA-256。
-- 便携版需本机已安装 Java。在空目录运行 `tar -xf xiaoyu-notes-0.1.0-linux-x86_64.tar.xz`，再运行 `./xiaoyu-notes-0.1.0/xiaoyu-notes`。数据位置与系统安装版相同。
+- 便携版需本机已安装 Java。在空目录运行 `tar -xf xiaoyu-notes-0.1.1-linux-x86_64.tar.xz`，再运行 `./xiaoyu-notes-0.1.1/xiaoyu-notes`。数据位置与系统安装版相同。
 
 程序包不含签名私钥或 Android 安装包。校验和用于核对文件完整性，并非独立签名。卸载软件保留用户数据。多份安装共享一个数据目录，同时只允许一个写入进程。
+
+## KDE、缩放和中文输入
+
+在应用菜单的办公分类中打开「小鱼笔记」。启动器依次检查 JAVA_HOME、PATH 和系统 JVM，跳过低于 17 或缺少 X11 图形库的版本。重复启动会请求现有窗口恢复，是否切换焦点由窗口管理器决定。升级前请保存并退出旧窗口。
+
+布局自动参考 KDE 屏幕和 XWayland 的坐标尺寸。若桌面已放大 X11 窗口，则不再重复放大。无法读取屏幕信息时参考 Xft.dpi 和 JVM 的原生比例。更改显示器配置后可重新聚焦或重启程序。未更改系统设置。
+
+Fcitx5 用户应从安装的菜单入口或便携包中的 xiaoyu-notes 启动，使用桌面原有的输入法切换键。使用 Fcitx XIM 环境且本地 Fcitx5 服务可用时，启动器使用 Python 3 和 PyGObject 连接当前桌面会话。仅本应用文本焦点内的输入事件和光标矩形交给系统输入法，未提交拼音由候选面板呈现。笔记内容不会发送给外部服务。第三方输入法自身行为由其配置决定。其他环境沿用 Java 原有输入方式。
 
 ## 使用
 
@@ -52,4 +60,4 @@ cd android
 python3 tools/emulator_test.py --api 36 --port 5594 --from-linux
 ```
 
-[实际测试及局限](LINUX_VALIDATION.md)
+[实际测试及局限](LINUX_011.md)

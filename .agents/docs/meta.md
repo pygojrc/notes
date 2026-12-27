@@ -1,9 +1,10 @@
 # 文档索引
 
-versionCode 8 · 更新 2026-12-27 12:56:08 +08:00 · Git 核验基线 ba7885e · Android 0.3.1、Linux 0.1.0
+versionCode 9 · 更新 2026-12-27 13:34:46 +08:00 · Git 核验基线 6f0378c · Android 0.3.1、Linux 0.1.1
 
 | 入口 | 用途 |
 |---|---|
+| [Linux 0.1.1 修订](../../docs/LINUX_011.md) | KDE 入口、分数缩放与 Fcitx5 光标跟随 |
 | [Linux 安装与迁移](../../docs/LINUX.md) | 桌面操作、XDG 数据位置、跨端备份与独立构建 |
 | [双端验证](../../docs/LINUX_VALIDATION.md) | 回归、隔离环境和实测局限 |
 | [使用和构建](../../README.md) | 试用版、操作步骤、离线边界和可复现的命令 |
