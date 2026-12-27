@@ -5,7 +5,7 @@ tmp=$(mktemp -d "$PWD/build/test.XXXXXXXX")
 trap 'rm -rf -- "$tmp"' EXIT
 (cd build/release && sha256sum -c SHA256SUMS)
 tar -xf build/release/xiaoyu-notes-0.1.1-linux-x86_64.tar.xz -C "$tmp"
-dpkg-deb -x build/release/xiaoyu-notes_0.1.1-1_amd64.deb "$tmp/deb"
+dpkg-deb -x build/release/xiaoyu-notes_0.1.1-2_amd64.deb "$tmp/deb"
 for exe in "$tmp/xiaoyu-notes-0.1.1/xiaoyu-notes" "$tmp/deb/usr/bin/xiaoyu-notes"; do
     result=$(mktemp -d "$tmp/result.XXXXXX")
     XDG_DATA_HOME="$(mktemp -d "$tmp/data.XXXXXX")" "$exe" --verify ../shared/fixtures/android-v2.zip "$result/result.zip"

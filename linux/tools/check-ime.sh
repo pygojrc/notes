@@ -14,7 +14,7 @@ for IMDPI in 96 144;do
 export IMDPI
 xvfb-run -a -s "-screen 0 2200x1400x24 -noreset -nolisten tcp" dbus-run-session -- bash -eu -s -- "$exe" <<'RUN'
 echo "Xft.dpi: $IMDPI" | xrdb -nocpp -load
-export HOME=$LOGS/imehouse
+export HOME=$LOGS/imehouse$IMDPI
 export XDG_CONFIG_HOME=$HOME/.config XDG_DATA_HOME=$HOME/.local/share XDG_CACHE_HOME=$HOME/.cache XDG_RUNTIME_DIR=$HOME/runtime
 export XDG_STATE_HOME=$HOME/.local/state
 export LANG=C.UTF-8 XMODIFIERS=@im=fcitx
@@ -70,14 +70,24 @@ x, y, h = map(int, caret[-1])
 a, b = map(int, re.search(r'Position: (-?\d+),(-?\d+)', sys.argv[2]).groups())
 assert abs(x-a) <= 3 and abs(y+h-b) <= 6, (x,y,h,a,b)
 PYTHON
-  xdotool key space
-  sleep .35
+  if [ "$1" = title ]; then
+    xdotool key --delay 1 space mousemove --window "$w" $((518*WIDTH/1220)) $((290*HEIGHT/790)) click --delay 1 1
+  else
+    xdotool key space
+  fi
+  sleep .55
 }
 tap 85 92
 tap 519 91
 check title
-tap 518 290
 check body
+python3 - "$XDG_DATA_HOME/xiaoyu-notes/notes.db" <<'ASSERT'
+import json, sqlite3, sys
+db = sqlite3.connect("file:" + sys.argv[1] + "?mode=ro", uri=True)
+note, = [json.loads(row[0]) for row in db.execute("SELECT data FROM records WHERE kind='n'")]
+assert note["title"] == "你好"
+assert note["document"]["blocks"][0]["text"] == "你好"
+ASSERT
 xdotool key Return Return Return Return
 check lines
 for i in {1..26};do xdotool key Return; done; sleep .8; check scroll

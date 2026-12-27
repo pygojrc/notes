@@ -13,8 +13,8 @@ def invoke(path, iface, method, signature=None, args=None):
                          Gio.DBusCallFlags.NO_AUTO_START, 350, None).unpack()
 
 if "--check" in sys.argv:
-    invoke("/org/freedesktop/portal/inputmethod", "org.fcitx.Fcitx.InputMethod1", "Version")
-    sys.exit(0)
+    version, = invoke("/org/freedesktop/portal/inputmethod", "org.fcitx.Fcitx.InputMethod1", "Version")
+    sys.exit(0 if version >= 1 else 1)
 
 options = [("program", "xiaoyu-notes"), ("display", "x11:" + os.environ["DISPLAY"])]
 path, _ = invoke("/org/freedesktop/portal/inputmethod", "org.fcitx.Fcitx.InputMethod1",
@@ -43,8 +43,9 @@ def read(source, condition):
         command, *values = line.split()
         if command == "K":
             sym, state, up, time = map(int, values)
-            handled, = call("ProcessKeyEvent", "(uuubu)", sym, 0, state, bool(up), time)
-            print(int(handled), flush=True)
+            events, handled = call("ProcessKeyEventBatch", "(uuubu)", sym, 0, state, bool(up), time)
+            text = "".join(value for kind, value in events if kind == 0)
+            print(str(int(handled)) + ":" + base64.b64encode(text.encode()).decode(), flush=True)
         elif command == "R":
             call("SetCursorRect", "(iiii)", *map(int, values))
         elif command in ("FocusIn", "FocusOut", "Reset"):
