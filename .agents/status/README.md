@@ -1,6 +1,10 @@
 # 小鱼笔记任务记录
 
-versionCode 7 · 更新 2026-12-27 14:16:47 +08:00 · Git 核验基线 66d0a73 · Android 0.3.1、Linux 0.1.2
+versionCode 8 · 更新 2026-12-27 14:28:16 +08:00 · Git 核验基线 e480e3a · Android 0.3.1、Linux 0.1.3
+
+## Linux 0.1.3
+
+[笔刷和发布记录](history/2026-12-27-14-19-00_笔触.md) · [同色笔触对照](../../docs/LINUX_013.md)
 
 ## Linux 0.1.2
 
