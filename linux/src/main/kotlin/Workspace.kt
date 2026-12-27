@@ -19,6 +19,7 @@ class Workspace(val db: DesktopStore) {
     var message by mutableStateOf("")
     var dialog by mutableStateOf("")
     var preview by mutableStateOf<Preview?>(null)
+    var inkOriginal=dev.islan.notes.core.ink.InkPage(true)
     var ink by mutableStateOf<Block?>(null)
     var map by mutableStateOf(false)
     private val config=db.root.resolve("preferences")
