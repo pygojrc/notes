@@ -2,7 +2,15 @@
 
 <img src="android/app/src/main/res/mipmap-xxxhdpi/ic_launcher_round.png" alt="小鱼笔记图标" width="88">
 
-适用于 Android 10 及以上的本地笔记。同一篇笔记可以包含文字、待办、图片、可编辑的涂鸦和多段录音。也可以单独创建思维笔记，在大纲和导图间切换。支持飞行模式，无需账户。界面与代码独立设计，不依赖 MIUI 私有组件。
+适用于 Android 10 及以上和 Linux x86-64 的本地笔记。同一篇笔记可以包含文字、待办、图片、可编辑的涂鸦和多段录音。也可以单独创建思维笔记，在大纲和导图间切换。支持飞行模式，无需账户。界面与代码独立设计，不依赖 MIUI 私有组件。
+
+## Linux 0.1.0
+
+[Debian / Ubuntu](https://github.com/pygojrc/notes/releases/download/linux-v0.1.0/xiaoyu-notes_0.1.0-1_amd64.deb) · [Manjaro / Arch](https://github.com/pygojrc/notes/releases/download/linux-v0.1.0/xiaoyu-notes-0.1.0-1-x86_64.pkg.tar.zst) · [便携版](https://github.com/pygojrc/notes/releases/download/linux-v0.1.0/xiaoyu-notes-0.1.0-linux-x86_64.tar.xz) · [PKGBUILD 与 SHA256SUMS](https://github.com/pygojrc/notes/releases/tag/linux-v0.1.0)
+
+需桌面版 Java 17 或更高版本。请先阅读[安装、操作、构建与迁移](docs/LINUX.md)及[测试记录](docs/LINUX_VALIDATION.md)。两端共用同一套 Kotlin 核心，可通过本地 ZIP 互换笔记。备份是明文，恢复会替换整个目标库，请先分别备份。两端不会自动同步。
+
+## Android 0.3.1
 
 <p>
   <img src="docs/screens/mixed.png" alt="清单、波形和手绘帐篷混排" width="24%">
@@ -71,7 +79,7 @@
 
 选择文件时请求本机内容并限制系统提供者。不同厂商可能使用其他提供者，此时可先将文件放入系统「下载」目录。应用无法约束输入法、系统选择器、系统迁移工具、文件管理器及用户后续对导出文件的操作。构建机首次下载依赖和 CI 上传报告需要网络。
 
-## 从源码构建
+## 从源码构建 Android
 
 使用 JDK 17 或 21、Android SDK Platform 36、Build Tools 35.0.0 和 36.0.0、Platform Tools、最新版 Command-line Tools、Python 3，设置好 `ANDROID_HOME`。Gradle Wrapper 随仓库提供。在项目根目录执行以下命令。
 

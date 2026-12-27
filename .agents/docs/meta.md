@@ -1,9 +1,11 @@
 # 文档索引
 
-versionCode 7 · 更新 2026-12-27 07:08:27 +08:00 · Git 核验基线 ee1d23c · 关联 Android 0.3.1
+versionCode 8 · 更新 2026-12-27 12:56:08 +08:00 · Git 核验基线 ba7885e · Android 0.3.1、Linux 0.1.0
 
 | 入口 | 用途 |
 |---|---|
+| [Linux 安装与迁移](../../docs/LINUX.md) | 桌面操作、XDG 数据位置、跨端备份与独立构建 |
+| [双端验证](../../docs/LINUX_VALIDATION.md) | 回归、隔离环境和实测局限 |
 | [使用和构建](../../README.md) | 试用版、操作步骤、离线边界和可复现的命令 |
 | [架构契约](../../docs/ARCHITECTURE.md) | 模块、持久化、状态转换和失效处理 |
 | [文件格式](../../docs/FORMAT.md) | ZIP v1/v2、Markdown、容量及拒绝规则 |

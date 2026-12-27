@@ -1,6 +1,10 @@
 # 小鱼笔记任务记录
 
-versionCode 4 · 更新 2026-12-27 07:08:27 +08:00 · Git 核验基线 ee1d23c · 关联 Android 0.2.0、0.3.0、0.3.1
+versionCode 5 · 更新 2026-12-27 12:58:03 +08:00 · Git 核验基线 ba7885e · Android 0.3.1、Linux 0.1.0
+
+## Linux 0.1.0 与 Android 0.3.1
+
+[目录迁移、共享核心与桌面验收](history/2026-12-27-12-16-19_双端.md) · [验证范围](../../docs/LINUX_VALIDATION.md)
 
 ## 0.3.1
 
