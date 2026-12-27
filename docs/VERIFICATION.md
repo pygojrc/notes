@@ -16,7 +16,7 @@
 | lint | debug 与 release 各 0 错、12 条警告。10 条依赖版本、1 条目标 API、1 条 SharedPreferences KTX 建议。最后一项保留同步提交并检查返回值 |
 | 离线核验 | 合并后的 release 清单及三种主应用 APK 均通过 [check_offline.py](../tools/check_offline.py) |
 
-设备测试分布为 JourneyTest 2、ManagementTest 2、PickerTest 1、RoomStoreTest 4、TransferTest 3、UpgradeTest 1、DeviceInstrumentedTest 3、NoteEditorTest 7。[设备断言源码](../app/src/androidTest/java/dev/islan/notes/)与[独立启动器脚本](../tools/emulator_test.py)分开执行。设备测试在本机真实运行。CI 构建测试 APK 并执行 JVM 测试、lint 和清单检查。
+设备测试分布为 JourneyTest 2、ManagementTest 2、PickerTest 1、RoomStoreTest 4、TransferTest 3、UpgradeTest 1、DeviceInstrumentedTest 3、NoteEditorTest 7。[设备断言源码](../android/app/src/androidTest/java/dev/islan/notes/)与[独立启动器脚本](../tools/emulator_test.py)分开执行。设备测试在本机真实运行。CI 构建测试 APK 并执行 JVM 测试、lint 和清单检查。
 
 ## 验收断言与观察
 

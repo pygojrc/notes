@@ -1,6 +1,6 @@
 # 小鱼笔记
 
-<img src="app/src/main/res/mipmap-xxxhdpi/ic_launcher_round.png" alt="小鱼笔记图标" width="88">
+<img src="android/app/src/main/res/mipmap-xxxhdpi/ic_launcher_round.png" alt="小鱼笔记图标" width="88">
 
 适用于 Android 10 及以上的本地笔记。同一篇笔记可以包含文字、待办、图片、可编辑的涂鸦和多段录音。也可以单独创建思维笔记，在大纲和导图间切换。支持飞行模式，无需账户。界面与代码独立设计，不依赖 MIUI 私有组件。
 
@@ -76,6 +76,7 @@
 使用 JDK 17 或 21、Android SDK Platform 36、Build Tools 35.0.0 和 36.0.0、Platform Tools、最新版 Command-line Tools、Python 3，设置好 `ANDROID_HOME`。Gradle Wrapper 随仓库提供。在项目根目录执行以下命令。
 
 ```sh
+cd android
 ./gradlew :app:assemblePreview
 ```
 

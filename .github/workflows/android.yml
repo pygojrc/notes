@@ -5,6 +5,7 @@ on:
       - 'docs/**'
       - '.agents/**'
       - 'README.md'
+      - 'linux/**'
   pull_request:
   workflow_dispatch:
 
@@ -17,6 +18,9 @@ concurrency:
 
 jobs:
   verify:
+    defaults:
+      run:
+        working-directory: android
     runs-on: ubuntu-latest
     timeout-minutes: 35
     steps:
@@ -42,5 +46,5 @@ jobs:
           name: xiaoyu-checks-${{ github.sha }}
           path: |
             **/build/test-results/**/TEST-*.xml
-            app/build/reports/lint-results-*.html
+            android/app/build/reports/lint-results-*.html
           retention-days: 14
