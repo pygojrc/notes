@@ -1,6 +1,7 @@
 package fish
 
 import dev.islan.notes.core.*
+import dev.islan.notes.core.ink.*
 import dev.islan.notes.core.editor.replaceText
 import dev.islan.notes.core.archive.Archive
 import java.io.File
@@ -91,10 +92,12 @@ class StoreTest {
             assertEquals(original.copy(notes=original.notes.map { if(it.id==changed.id)changed else it }),read(target))
             val w=Workspace(db)
             w.create()
-            val strokes=dev.islan.notes.core.ink.Brush.entries.mapIndexed { i,b ->
-                dev.islan.notes.core.ink.InkStroke(b,0xff145f59.toInt(),20,listOf(dev.islan.notes.core.ink.InkPoint(100+i*100,120,255)))
+            val strokes=Brush.entries.mapIndexed { i,b ->
+                val points=if(b==Brush.ERASER)listOf(InkPoint(205,530,255),InkPoint(1430,530,255))
+                    else (0..8).map { k -> InkPoint(285+327*i+100*(k%2),217+77*k,255) }
+                InkStroke(b,0xff20372f.toInt(),64,points)
             }
-            saveDrawing(w,w.draft!!,newId(),dev.islan.notes.core.ink.InkPage(true,strokes))
+            saveDrawing(w,w.draft!!,newId(),InkPage(true,strokes))
             val withInk=File("build/linux-ink.zip")
             db.export(withInk)
             assertEquals(db.snapshot(),read(withInk))

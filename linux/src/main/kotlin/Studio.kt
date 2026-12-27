@@ -15,6 +15,13 @@ import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.focus.*
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.StrokeJoin
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.scale
+import androidx.compose.ui.graphics.vector.PathParser
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
 import androidx.compose.ui.graphics.nativeCanvas
 import androidx.compose.ui.input.key.*
@@ -27,6 +34,89 @@ import dev.islan.notes.core.ink.*
 import java.awt.Cursor
 import kotlin.math.roundToInt
 import kotlin.math.pow
+
+private val labels = mapOf(
+    Brush.PENCIL to "铅笔", Brush.PEN to "钢笔", Brush.HIGHLIGHTER to "荧光笔",
+    Brush.SOFT to "柔边画笔", Brush.ERASER to "橡皮擦"
+)
+
+private val shapes = mapOf(
+    Brush.PENCIL to "M4 20L5 14L16 3L21 8L10 19Z M13 6L18 11 M5 14L10 19 M4 20H7",
+    Brush.PEN to "M3 21L6 10L14 6L18 10L14 18Z M14 6L17 3L21 7L18 10 M4 20L10 14 M10 14L11 13",
+    Brush.HIGHLIGHTER to "M8 12L17 3L22 8L13 17Z M9 13L5 17L8 20L12 16 M3 21H20",
+    Brush.SOFT to "M8 14Q9 10 19 3Q22 2 21 5Q16 15 12 16 M8 14Q5 14 5 17Q5 20 2 20Q10 23 12 16Z",
+    Brush.ERASER to "M3 14L14 3L22 11L13 20H9Z M8 9L16 17 M13 20H22"
+)
+
+@Composable
+private fun LineIcon(data: String) {
+    val path = remember(data) { PathParser().parsePathString(data).toPath() }
+    val color = LocalContentColor.current
+    Canvas(Modifier.size(25.dp)) {
+        scale(size.width / 24f, pivot = Offset.Zero) {
+            drawPath(path, color, style = Stroke(1.8f, cap = StrokeCap.Round, join = StrokeJoin.Round))
+        }
+    }
+}
+
+private val inkColors = listOf(
+    "墨黑" to 0xff20372f.toInt(), "松绿" to 0xff158366.toInt(),
+    "蔚蓝" to 0xff2e73c0.toInt(), "藤紫" to 0xff8257b7.toInt(),
+    "莓红" to 0xffcf3e56.toInt(), "柿橙" to 0xfff17a32.toInt(),
+    "日光" to 0xffffcb24.toInt()
+)
+
+@Composable
+private fun DrawingTools(pad:InkPad,pan:Boolean,draw:()->Unit) {
+    Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal=14.dp,vertical=6.dp),
+        verticalAlignment=Alignment.CenterVertically) {
+        Brush.entries.forEach { tool ->
+            val active=!pan && pad.brush==tool
+            val tint=if(active)MaterialTheme.colors.primary else MaterialTheme.colors.onSurface.copy(alpha=.78f)
+            Column(Modifier.width(74.dp).clip(RoundedCornerShape(13.dp))
+                .background(if(active)tint.copy(alpha=.16f) else Color.Transparent)
+                .selectable(active,role=Role.RadioButton) { pad.brush=tool;draw() }
+                .padding(vertical=5.dp),horizontalAlignment=Alignment.CenterHorizontally) {
+                CompositionLocalProvider(LocalContentColor provides tint) {
+                    LineIcon(shapes.getValue(tool))
+                    Text(labels.getValue(tool),fontSize=13.sp)
+                }
+            }
+        }
+        Spacer(Modifier.width(12.dp))
+        Divider(Modifier.width(1.dp).height(36.dp))
+        Spacer(Modifier.width(12.dp))
+        inkColors.forEach { (name,c) ->
+            val chosen=pad.color==c && pad.brush!=Brush.ERASER
+            Box(Modifier.size(36.dp).semantics { contentDescription=name }
+                .selectable(chosen,role=Role.RadioButton) { if(pad.brush==Brush.ERASER)pad.brush=Brush.PEN;pad.color=c;draw() }
+                .padding(2.dp).border(2.dp,if(chosen)MaterialTheme.colors.onSurface else Color.Transparent,CircleShape)
+                .padding(4.dp).background(Color(c),CircleShape))
+        }
+        Spacer(Modifier.width(16.dp))
+        val swatch=remember(pad.brush,pad.width,pad.color) {
+            InkStroke(pad.brush,pad.color,pad.width,listOf(InkPoint(72,92,255),InkPoint(144,12,255),InkPoint(228,91,255),InkPoint(300,30,255)))
+        }
+        Canvas(Modifier.size(96.dp,46.dp).clip(RoundedCornerShape(10.dp)).background(Color(0xfffffefa))) {
+            drawIntoCanvas { canvas ->
+                val g=canvas.nativeCanvas
+                g.save()
+                g.scale(size.width/372f,size.width/372f)
+                g.translate(0f,32f)
+                if(swatch.brush==Brush.ERASER) {
+                    g.saveLayer(0f,-32f,372f,150f,null)
+                    g.clear(0xff859894.toInt())
+                }
+                g.trace(swatch)
+                if(swatch.brush==Brush.ERASER)g.restore()
+                g.restore()
+            }
+        }
+        Spacer(Modifier.width(6.dp))
+        Slider(pad.width.toFloat(),{pad.width=it.roundToInt()},Modifier.width(144.dp).semantics { contentDescription="笔画粗细" },valueRange=1f..128f)
+        Text("粗细 ${pad.width}",Modifier.width(72.dp),fontSize=13.sp)
+    }
+}
 
 @Composable
 fun InkPanel(w:Workspace,d:Draft,window:java.awt.Frame) {
@@ -110,8 +200,8 @@ fun InkPanel(w:Workspace,d:Draft,window:java.awt.Frame) {
             } else {
                 Row(Modifier.fillMaxWidth().padding(horizontal=14.dp,vertical=4.dp),verticalAlignment=Alignment.CenterVertically) {
                     TextButton({ exit() }) { Text("取消") }
-                    TextButton({ change { pad.step(false) } },enabled=pad.canUndo) { Text("撤销") }
-                    TextButton({ change { pad.step(true) } },enabled=pad.canRedo) { Text("重做") }
+                    TextButton({ change { pad.step(false) } },enabled=pad.canUndo) { LineIcon("M9 5L3 11L9 17 M4 11H14Q21 11 21 19");Text("撤销") }
+                    TextButton({ change { pad.step(true) } },enabled=pad.canRedo) { LineIcon("M15 5L21 11L15 17 M20 11H10Q3 11 3 19");Text("重做") }
                     Spacer(Modifier.weight(1f))
                     Act("－") { resize(zoom/1.25f) }
                     Act("${(zoom*100).roundToInt()}% · 适应") { resize(1f) }
@@ -122,26 +212,7 @@ fun InkPanel(w:Workspace,d:Draft,window:java.awt.Frame) {
                     Button({ finish() },enabled=page.strokes.isNotEmpty()) { Text("完成") }
                 }
                 Divider()
-                Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal=12.dp),verticalAlignment=Alignment.CenterVertically) {
-                    Brush.entries.forEachIndexed { i,b ->
-                        val active=pad.brush==b && !pan
-                        val label=listOf("铅笔","钢笔","荧光笔","柔边笔","橡皮")[i]
-                        Text(label,Modifier.clip(cut).background(if(active)MaterialTheme.colors.primary else Color.Transparent)
-                            .clickable { pad.brush=b;pan=false }.padding(horizontal=11.dp,vertical=9.dp),
-                            color=if(active)MaterialTheme.colors.onPrimary else MaterialTheme.colors.onSurface,fontSize=14.sp)
-                    }
-                    Spacer(Modifier.width(16.dp))
-                    listOf(0xff145f59,0xff26323e,0xffc45738,0xff3872ce,0xffffc532).forEachIndexed { i,c ->
-                        val selected=pad.color==c.toInt() && pad.brush!=Brush.ERASER
-                        Box(Modifier.size(36.dp).semantics { contentDescription=listOf("青色","墨色","红色","蓝色","黄色")[i] }
-                            .clickable { if(pad.brush==Brush.ERASER)pad.brush=Brush.PEN;pad.color=c.toInt();pan=false }
-                            .padding(3.dp).border(2.dp,if(selected)MaterialTheme.colors.onSurface else Color.Transparent,CircleShape)
-                            .padding(4.dp).background(Color(c),CircleShape))
-                    }
-                    Spacer(Modifier.width(14.dp))
-                    Slider(pad.width.toFloat(),{pad.width=it.roundToInt()},Modifier.width(168.dp),valueRange=1f..128f)
-                    Text("粗细 ${pad.width}",Modifier.width(82.dp),fontSize=13.sp)
-                }
+                DrawingTools(pad,pan) { pan=false }
             }
             if(w.message.isNotEmpty())Row(verticalAlignment=Alignment.CenterVertically) {
                 Text(w.message,Modifier.weight(1f),color=MaterialTheme.colors.error)
