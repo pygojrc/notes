@@ -1,5 +1,5 @@
 pkgname=xiaoyu-notes
-pkgver=0.1.2
+pkgver=0.1.3
 pkgrel=1
 pkgdesc='Offline notes, voice, ink and mind maps'
 arch=('x86_64')

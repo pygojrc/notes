@@ -4,11 +4,11 @@
 
 适用于 Android 10 及以上和 Linux x86-64 的本地笔记。同一篇笔记可以包含文字、待办、图片、可编辑的涂鸦和多段录音。也可以单独创建思维笔记，在大纲和导图间切换。支持飞行模式，无需账户。界面与代码独立设计，不依赖 MIUI 私有组件。
 
-## Linux 0.1.2
+## Linux 0.1.3
 
-[Debian / Ubuntu](https://github.com/pygojrc/notes/releases/download/linux-v0.1.2/xiaoyu-notes_0.1.2-1_amd64.deb) · [Manjaro / Arch](https://github.com/pygojrc/notes/releases/download/linux-v0.1.2/xiaoyu-notes-0.1.2-1-x86_64.pkg.tar.zst) · [便携版](https://github.com/pygojrc/notes/releases/download/linux-v0.1.2/xiaoyu-notes-0.1.2-linux-x86_64.tar.xz) · [PKGBUILD 与 SHA256SUMS](https://github.com/pygojrc/notes/releases/tag/linux-v0.1.2)
+[Debian / Ubuntu](https://github.com/pygojrc/notes/releases/download/linux-v0.1.3/xiaoyu-notes_0.1.3-1_amd64.deb) · [Manjaro / Arch](https://github.com/pygojrc/notes/releases/download/linux-v0.1.3/xiaoyu-notes-0.1.3-1-x86_64.pkg.tar.zst) · [便携版](https://github.com/pygojrc/notes/releases/download/linux-v0.1.3/xiaoyu-notes-0.1.3-linux-x86_64.tar.xz) · [PKGBUILD 与 SHA256SUMS](https://github.com/pygojrc/notes/releases/tag/linux-v0.1.3)
 
-修复了单击不落笔、快速划线缺笔和橡皮遮住点阵的问题。支持缩放、移动、草稿恢复和 PNG 导出。[涂鸦修订与实测](docs/LINUX_012.md)
+涂鸦工具增加图标、七种颜色和实时笔样。相同颜色和粗细下也能看出铅笔、钢笔、荧光笔和柔边画笔的区别。[笔触对照与实测](docs/LINUX_013.md)
 
 需桌面版 Java 17 或更高版本。请先阅读[安装、操作、构建与迁移](docs/LINUX.md)及[测试记录](docs/LINUX_VALIDATION.md)。两端共用同一套 Kotlin 核心，可通过本地 ZIP 互换笔记。备份是明文，恢复会替换整个目标库，请先分别备份。两端不会自动同步。
 

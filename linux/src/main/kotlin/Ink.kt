@@ -33,8 +33,8 @@ class InkPad(val initial:InkPage) {
     var width:Int
         get()=widths.getValue(brush)
         set(value) { widths[brush]=value.coerceIn(1,128) }
-    private var regular by mutableIntStateOf(0xff145f59.toInt())
-    private var marker by mutableIntStateOf(0xffffc532.toInt())
+    private var regular by mutableIntStateOf(0xff20372f.toInt())
+    private var marker by mutableIntStateOf(0xffffcb24.toInt())
     var color:Int
         get()=if(brush==Brush.HIGHLIGHTER)marker else regular
         set(value) { if(brush==Brush.HIGHLIGHTER)marker=value else regular=value }
@@ -110,12 +110,23 @@ internal fun Canvas.trace(s:InkStroke) {
             }
             when(s.brush) {
                 Brush.PENCIL -> {
-                    layer(.96f,62)
-                    layer(.58f,146)
-                    save()
-                    translate(width*.33f,0f)
-                    layer(.12f,94)
-                    restore()
+                    layer(.94f,48)
+                    layer(.53f,96)
+                    if(pts.size==1)layer(.21f,88)
+                    else {
+                        val unit=max(1.4f,width*.065f)
+                        repeat(9) { i ->
+                            PathEffect.makeDash(floatArrayOf(unit*(2+i%3),unit*1.4f,unit*.8f,unit*2,unit*3,unit*(1+i%2)),unit*i*1.73f).use { grain ->
+                                pen.pathEffect=grain
+                                save()
+                                val offset=width*(i-4)*.097f
+                                translate(offset,offset*.78f)
+                                layer(.098f,68+i%3*21)
+                                restore()
+                                pen.pathEffect=null
+                            }
+                        }
+                    }
                 }
                 Brush.PEN -> {
                     if(pts.all { it.pressure==first.pressure })layer(.36f+.64f*first.pressure/255f,255)
@@ -135,7 +146,7 @@ internal fun Canvas.trace(s:InkStroke) {
                     }
                 }
                 Brush.HIGHLIGHTER -> { pen.strokeCap=PaintStrokeCap.SQUARE;layer(1f,94) }
-                Brush.SOFT -> for(i in 8 downTo 1)layer(i*.2f,12+(8-i)*6)
+                Brush.SOFT -> for(i in 16 downTo 1)layer(i*.1f,5+(16-i)*2)
                 Brush.ERASER -> { pen.blendMode=BlendMode.CLEAR;layer(1f,255) }
             }
         }

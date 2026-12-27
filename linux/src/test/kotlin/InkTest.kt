@@ -100,4 +100,18 @@ class InkTest {
             assertTrue(file.exists())
         } finally { dir.deleteRecursively() }
     }
+    @Test fun identicalInkHasDistinctMaterial() {
+        val page=InkPage(true,Brush.entries.take(4).mapIndexed { i,b ->
+            InkStroke(b,0xff20372f.toInt(),64,listOf(point(300,200+i*200),point(800,200+i*200)))
+        })
+        val image=drawInk(page)
+        fun red(x:Int,y:Int)=image.getRGB(x,y) ushr 16 and 255
+        assertTrue((320..780).map { red(it,200) }.distinct().size>=4,"铅笔要能看到石墨纹理")
+        assertEquals(32,red(500,400))
+        assertTrue(red(500,600) in 160..190)
+        assertTrue(red(271,629)<200 && red(271,429)>245)
+        assertTrue((0..53).map { red(500,800+it) }.distinct().size>=12)
+        assertTrue(red(500,800)<red(500,832) && red(500,832)<red(500,848))
+        assertContentEquals(inkPng(page),inkPng(decodeInk(page.encode())))
+    }
 }

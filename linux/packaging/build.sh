@@ -5,7 +5,7 @@ cd "$(dirname "$0")/.."
 ./packaging/test-launcher.sh
 ./gradlew --no-daemon test installDist
 name=xiaoyu-notes
-version=0.1.2
+version=0.1.3
 out="$PWD/build/release"
 mkdir -p "$out"
 tmp=$(mktemp -d "$PWD/build/pack.XXXXXXXX")
