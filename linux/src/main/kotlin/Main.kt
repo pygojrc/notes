@@ -90,16 +90,23 @@ fun main(args:Array<String>) {
                         }
                     }
                     window.addWindowFocusListener(listener)
-                    val target=DropTarget(window,DnDConstants.ACTION_COPY,object:DropTargetAdapter() {
+                    val receiver=object:DropTargetAdapter() {
                         override fun drop(e:DropTargetDropEvent) {
                             if(!e.isDataFlavorSupported(DataFlavor.javaFileListFlavor)||w.dialog!="") { e.rejectDrop(); return }
                             e.acceptDrop(DnDConstants.ACTION_COPY)
-                            val files=(e.transferable.getTransferData(DataFlavor.javaFileListFlavor) as List<*>).filterIsInstance<File>()
-                            e.dropComplete(true)
-                            SwingUtilities.invokeLater { w.guard { files.forEach { w.picture(it) } } }
+                            val ok=w.guard {
+                                val files=(e.transferable.getTransferData(DataFlavor.javaFileListFlavor) as List<*>).filterIsInstance<File>()
+                                require(files.isNotEmpty())
+                                files.forEach { w.picture(it) }
+                            }
+                            e.dropComplete(ok)
                         }
-                    },true)
-                    onDispose { window.removeWindowFocusListener(listener); target.isActive=false }
+                    }
+                    fun children(c:java.awt.Component):List<java.awt.Component> = listOf(c) +
+                        if(c is java.awt.Container)c.components.flatMap { children(it) } else emptyList()
+                    val targets=children(window).filter { it.dropTarget==null || it===window.contentPane }
+                        .map { DropTarget(it,DnDConstants.ACTION_COPY,receiver,true) }
+                    onDispose { window.removeWindowFocusListener(listener); targets.forEach { it.component=null } }
                 }
                 val sent=remember { mutableSetOf<Pair<String,Long>>() }
                 LaunchedEffect(Unit) {
