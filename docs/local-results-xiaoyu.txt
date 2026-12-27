@@ -1,0 +1,112 @@
+小鱼笔记 0.3.0 · versionCode 1 · 更新 2026-12-27 06:33:48 +08:00 · Git 核验基线 f7c8c4112b23c10423c3f5b4838c2cad58a1eefa
+仅摘录项目测试产生的日志。Android 13 / 16 隔离模拟器，合成笔记及附件。
+core/build/test-results/test  tests=63 failures=0 errors=0 skipped=0
+app/build/test-results/testDebugUnitTest  tests=15 failures=0 errors=0 skipped=0
+lint debug  Error=0 Fatal=0 Warning=28
+lint release  Error=0 Fatal=0 Warning=28
+BUILD SUCCESSFUL in 32s
+merged release OK ['android.permission.POST_NOTIFICATIONS', 'android.permission.RECEIVE_BOOT_COMPLETED', 'android.permission.RECORD_AUDIO', 'android.permission.USE_BIOMETRIC', 'android.permission.USE_FINGERPRINT', 'dev.xiaoyu.notes.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION']
+app-debug.apk OK ['android.permission.POST_NOTIFICATIONS', 'android.permission.RECEIVE_BOOT_COMPLETED', 'android.permission.RECORD_AUDIO', 'android.permission.USE_BIOMETRIC', 'android.permission.USE_FINGERPRINT', 'dev.xiaoyu.notes.debug.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION']
+app-debug.apk cloud and device extraction exclusions OK
+app-preview.apk OK ['android.permission.POST_NOTIFICATIONS', 'android.permission.RECEIVE_BOOT_COMPLETED', 'android.permission.RECORD_AUDIO', 'android.permission.USE_BIOMETRIC', 'android.permission.USE_FINGERPRINT', 'dev.xiaoyu.notes.preview.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION']
+app-preview.apk cloud and device extraction exclusions OK
+app-release-unsigned.apk OK ['android.permission.POST_NOTIFICATIONS', 'android.permission.RECEIVE_BOOT_COMPLETED', 'android.permission.RECORD_AUDIO', 'android.permission.USE_BIOMETRIC', 'android.permission.USE_FINGERPRINT', 'dev.xiaoyu.notes.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION']
+app-release-unsigned.apk cloud and device extraction exclusions OK
+API 33 · debug + androidTest
+dev.islan.notes.JourneyTest:..
+dev.islan.notes.ManagementTest:..
+dev.islan.notes.MixedNotesTest:...
+dev.islan.notes.OrganizationTest:..
+dev.islan.notes.PickerTest:.
+dev.islan.notes.data.RecoveryTest:...
+dev.islan.notes.data.RoomStoreTest:6000 rows load=1041ms list=85ms query=8ms 100 hits .......
+dev.islan.notes.data.TransferTest:....
+dev.islan.notes.data.UpgradeTest:..
+dev.islan.notes.device.DeviceInstrumentedTest:....
+dev.islan.notes.editor.NoteEditorTest:.......
+dev.islan.notes.ink.InkStudioTest:.....
+dev.islan.notes.mind.MindEditorTest:....
+dev.islan.notes.voice.VoiceInstrumentedTest:....
+Time: 119.556
+OK (50 tests)
+Activity: dev.xiaoyu.notes.debug/dev.islan.notes.MainActivity
+Activity: dev.xiaoyu.notes.debug/dev.islan.notes.MainActivity
+Activity: dev.xiaoyu.notes.debug/dev.islan.notes.MainActivity
+OK 已保存后强制停止、启动器重开、同签覆盖安装和再次读取
+API 36 · debug + androidTest
+dev.islan.notes.JourneyTest:..
+dev.islan.notes.ManagementTest:..
+dev.islan.notes.MixedNotesTest:...
+dev.islan.notes.OrganizationTest:..
+dev.islan.notes.PickerTest:.
+dev.islan.notes.data.RecoveryTest:...
+dev.islan.notes.data.RoomStoreTest:6000 rows load=1173ms list=72ms query=4ms 100 hits .......
+dev.islan.notes.data.TransferTest:....
+dev.islan.notes.data.UpgradeTest:..
+dev.islan.notes.device.DeviceInstrumentedTest:....
+dev.islan.notes.editor.NoteEditorTest:.......
+dev.islan.notes.ink.InkStudioTest:.....
+dev.islan.notes.mind.MindEditorTest:....
+dev.islan.notes.voice.VoiceInstrumentedTest:....
+Time: 136.119
+OK (50 tests)
+Activity: dev.xiaoyu.notes.debug/dev.islan.notes.MainActivity
+Activity: dev.xiaoyu.notes.debug/dev.islan.notes.MainActivity
+Activity: dev.xiaoyu.notes.debug/dev.islan.notes.MainActivity
+OK 已保存后强制停止、启动器重开、同签覆盖安装和再次读取
+API 33 · preview
+v0.3.0 preview SHA-256 b855e75f21ede2a52fe06bfef398233bb782393713cf726dc9b4a712cbc80d1a
+XyTest.zip snapshot a23b61b1d32b82afb2ca5c114f3b63b525d096979451410ff70f352673a5ba23
+dev.islan.notes.preview versionCode=2 versionName=0.2.0
+岛笺备份-1798323995860.zip 7305 9876f06f6e008b288d74109c7d746da930710e809c465f950b7d0c2e683655c1
+old.zip snapshot a23b61b1d32b82afb2ca5c114f3b63b525d096979451410ff70f352673a5ba23
+dev.islan.notes.preview versionCode=2 versionName=0.2.0
+dev.xiaoyu.notes.preview versionCode=3 versionName=0.3.0
+小鱼笔记备份-1798324021937.zip 7270 5df0a7952e16ac7a861eb1c3dc18089eb5ba10b40435f98346dd90af2adba145
+new.zip snapshot a23b61b1d32b82afb2ca5c114f3b63b525d096979451410ff70f352673a5ba23
+OK 两笔记含回收站、一目录、一历史、两图片、富文本、勾选项及清单逐项字节相同
+点击 permission_deny_button
+dev.xiaoyu.notes.preview versionCode=3 versionName=0.3.0
+OK 系统录音授权弹窗、拒绝反馈及两包小组件独立注册
+岛笺备份-1798324048371.zip 7305 2c60a9acae933cf61a246ef704f429ca687ab13fe7ee06839c2046c0a083054b
+old-again.zip snapshot a23b61b1d32b82afb2ca5c114f3b63b525d096979451410ff70f352673a5ba23
+OK 旧包重启，重新导出全部条目完全一致
+API 36 · preview
+v0.3.0 preview SHA-256 b855e75f21ede2a52fe06bfef398233bb782393713cf726dc9b4a712cbc80d1a
+XyTest.zip snapshot a23b61b1d32b82afb2ca5c114f3b63b525d096979451410ff70f352673a5ba23
+dev.islan.notes.preview versionCode=2 versionName=0.2.0
+岛笺备份-1798324090952.zip 7312 49a1f3d5fad61c6e64aaabdd1c299f60455c3499fa9154419bbad6c5c39664ca
+old.zip snapshot a23b61b1d32b82afb2ca5c114f3b63b525d096979451410ff70f352673a5ba23
+dev.islan.notes.preview versionCode=2 versionName=0.2.0
+dev.xiaoyu.notes.preview versionCode=3 versionName=0.3.0
+小鱼笔记备份-1798324116509.zip 7270 930eec4f1e91e20f7cf2048ab3ff32b40cdc6491343e666d4c1bed8c8df799bf
+new.zip snapshot a23b61b1d32b82afb2ca5c114f3b63b525d096979451410ff70f352673a5ba23
+OK 两笔记含回收站、一目录、一历史、两图片、富文本、勾选项及清单逐项字节相同
+点击 permission_deny_button
+dev.xiaoyu.notes.preview versionCode=3 versionName=0.3.0
+OK 系统录音授权弹窗、拒绝反馈及两包小组件独立注册
+岛笺备份-1798324141835.zip 7312 9cc1cdbb45851f3330cf273a8449ae9e415607722641d7feb9770f55ae976137
+old-again.zip snapshot a23b61b1d32b82afb2ca5c114f3b63b525d096979451410ff70f352673a5ba23
+OK 旧包重启，重新导出全部条目完全一致
+API 33 · 旧包首次导出损坏和系统图片选择器辅助复测
+岛笺备份-1798324022383.zip 6487 4392b730991290058f2442dddb36153ed1887dc109e44eb169bcdca104ced689
+Reproduced old export issue Error -3 while decompressing data: invalid stored block lengths
+岛笺备份-1798324053242.zip 7459 ce72416253246a98640b36a9006f29e04090a822a6dd804f2ed0190b5c2677d9
+old-with-marker.zip snapshot aa2559c81f91187ad6d9fe131c7b7f53594efab3832a8401f29f64388f9b8d39
+OK marker inserted through the old photo picker. Old notes, folders, history, image intact
+小鱼笔记备份-1798324076946.zip 7424 685ccc73a6ea94a3bbbbd2edf8e7ecda5cdefe62d6c673494f81400447e4cfd0
+new.zip snapshot aa2559c81f91187ad6d9fe131c7b7f53594efab3832a8401f29f64388f9b8d39
+OK new app imported original older data plus marker, all four entries identical
+API 33 · 修复前的大图片失败断言
+Error in firstLargeAttachmentSurvivesBothZipExports(dev.islan.notes.data.TransferTest):
+java.util.zip.ZipException: invalid stored block lengths
+java.util.zip.ZipException: invalid stored block lengths
+Tests run: 1,  Failures: 1
+API 36 · 桌面组件打开列表、新建以及启动器冷启动目标
+dev.xiaoyu.notes.preview/dev.islan.notes.MainActivity
+dev.xiaoyu.notes.preview/dev.islan.notes.MainActivity
+dev.xiaoyu.notes.preview/dev.islan.notes.MainActivity
+API 36 · 系统本地闹钟
+tag=*walarm*:dev.xiaoyu.notes.preview.REMINDER
+API 36 · 请求 06:32:00，NotificationRecord 首次检出时间 06:33:15
+OK reminder tap target title, time and package

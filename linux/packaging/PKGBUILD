@@ -1,0 +1,21 @@
+pkgname=xiaoyu-notes
+pkgver=0.1.0
+pkgrel=1
+pkgdesc='Offline notes, voice, ink and mind maps'
+arch=('x86_64')
+url='https://github.com/pygojrc/notes'
+license=('AGPL-3.0-only')
+depends=('java-runtime>=17' 'libxext' 'libxrender' 'fontconfig' 'libgl' 'alsa-lib')
+optdepends=('libnotify: desktop reminders' 'noto-fonts-cjk: Chinese text')
+source=("$pkgname-$pkgver-linux-x86_64.tar.xz")
+sha256sums=('@DIGEST@')
+package() {
+    cd "$srcdir/$pkgname-$pkgver"
+    install -d "$pkgdir/usr/lib/$pkgname" "$pkgdir/usr/bin"
+    cp -r lib "$pkgdir/usr/lib/$pkgname/"
+    install -Dm755 xiaoyu-notes "$pkgdir/usr/lib/$pkgname/xiaoyu-notes"
+    ln -s ../lib/$pkgname/xiaoyu-notes "$pkgdir/usr/bin/$pkgname"
+    install -Dm644 xiaoyu-notes.desktop "$pkgdir/usr/share/applications/xiaoyu-notes.desktop"
+    install -Dm644 xiaoyu-notes.png "$pkgdir/usr/share/icons/hicolor/192x192/apps/xiaoyu-notes.png"
+    install -Dm644 LICENSE "$pkgdir/usr/share/licenses/$pkgname/LICENSE"
+}
