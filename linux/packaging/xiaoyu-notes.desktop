@@ -1,0 +1,12 @@
+[Desktop Entry]
+Version=1.0
+Type=Application
+Name=Xiaoyu Notes
+Name[zh_CN]=小鱼笔记
+Comment=Offline notes, sketches, audio and mind maps
+Comment[zh_CN]=本地笔记、涂鸦、录音与思维导图
+Icon=xiaoyu-notes
+Exec=xiaoyu-notes
+Terminal=false
+Categories=Office;Utility;
+Keywords=Notes;Memo;笔记;便笺;

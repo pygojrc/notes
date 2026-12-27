@@ -1,0 +1,5 @@
+#!/bin/sh
+set -eu
+umask 077
+root=$(dirname "$(readlink -f "$0")")
+exec "${JAVA_HOME:+$JAVA_HOME/bin/}java" -Xms24m -Xmx768m -Djava.net.useSystemProxies=false -Djava.awt.application.name=小鱼笔记 -cp "$root/lib/*" fish.MainKt "$@"

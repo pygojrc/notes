@@ -1,0 +1,43 @@
+name: Linux offline checks
+on:
+  push:
+    paths:
+      - 'linux/**'
+      - 'shared/**'
+      - '.github/workflows/linux.yml'
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  desktop:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    defaults:
+      run:
+        working-directory: linux
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: gradle
+          cache-dependency-path: |
+            linux/*.gradle.kts
+            shared/core/build.gradle.kts
+      - name: Build and test without Android tools
+        run: |
+          unset ANDROID_HOME ANDROID_SDK_ROOT
+          ./gradlew --no-daemon clean :core:test
+          ./packaging/build.sh
+          ./packaging/verify.sh
+      - uses: actions/upload-artifact@v4
+        with:
+          name: xiaoyu-linux-${{ github.sha }}
+          path: linux/build/release/
+          retention-days: 14
