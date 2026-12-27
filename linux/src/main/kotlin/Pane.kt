@@ -35,12 +35,24 @@ import java.io.ByteArrayOutputStream
     Text(label,Modifier.clip(cut).clickable { fn() }.padding(horizontal=9.dp,vertical=10.dp),fontSize=14.sp,color=MaterialTheme.colors.primary)
 }
 
+class FormattingSelection {
+    private var pending: Pair<Block,TextRange>?=null
+    fun clear() { pending=null }
+    fun observe(b:Block,r:TextRange) {
+        if(!r.collapsed)pending=b to r
+    }
+    fun applyTo(b:Block,style:Style):Block {
+        val r=requireNotNull(pending?.takeIf { it.first.id==b.id && it.first.text==b.text }?.second) { "请先选中正文" }
+        return b.toggleStyle(style,r.min,r.max)
+    }
+}
+
 @Composable fun EditorPane(w:Workspace,d:Draft,window:Frame) {
     val n=d.note
     val doc=n.document
     val mind=doc.isMind
     val trashed=n.deletedAt!=null
-    var range by remember { mutableStateOf(TextRange.Zero) }
+    val selection=remember { FormattingSelection() }
     val color=MaterialTheme.colors.onSurface
     val primary=MaterialTheme.colors.primary
     fun selected()=doc.blocks.firstOrNull { it.id==d.anchor } ?: doc.blocks.first()
@@ -58,7 +70,7 @@ import java.io.ByteArrayOutputStream
                 Act("更多") { w.dialog="更多" }
             }
         }
-        BasicTextField(n.title,{ d.edit(n.copy(title=it)) },Modifier.fillMaxWidth().padding(vertical=12.dp),readOnly=trashed,
+        BasicTextField(n.title,{ d.edit(n.copy(title=it)) },Modifier.fillMaxWidth().onFocusChanged { if(it.isFocused)selection.clear() }.padding(vertical=12.dp),readOnly=trashed,
             textStyle=TextStyle(color=color,fontSize=26.sp,fontWeight=FontWeight.Bold),cursorBrush=SolidColor(primary),
             decorationBox={ if(n.title.isEmpty())Text("标题",color=color.copy(.38f),fontSize=26.sp); it() })
         Text(stamp(n.updatedAt)+"   "+w.folders.firstOrNull { it.id==n.folderId }?.name.orEmpty()+"   "+n.tags.joinToString(" ") { "#$it" },
@@ -83,8 +95,8 @@ import java.io.ByteArrayOutputStream
                     listOf("粗体" to Style.BOLD,"斜体" to Style.ITALIC,"下划线" to Style.UNDERLINE).forEach { (name,style) ->
                         Act(name) { action {
                             val b=selected()
-                            require(!range.collapsed && range.max<=b.text.length) { "请先选中正文" }
-                            d.replace(b.toggleStyle(style,range.min,range.max))
+                            d.replace(selection.applyTo(b,style))
+                            w.message=""
                         } }
                     }
                     Act("清单") { d.document(doc.addCheck(d.anchor)) }
@@ -142,12 +154,15 @@ import java.io.ByteArrayOutputStream
                                 BasicTextField(v.copy(annotatedString=styled),{ next ->
                                     w.guard {
                                         d.anchor=b.id
-                                        range=next.selection
+                                        if(b.text!=next.text)selection.clear() else selection.observe(b,next.selection)
                                         if(mind)require(next.text.length<=4000) { "节点最多 4000 字符" }
                                         if(b.text!=next.text)d.replace(if(mind)b.copy(text=next.text) else b.edited(next.text))
                                         v=next
                                     }
-                                },Modifier.fillMaxWidth().onFocusChanged { if(it.isFocused){ d.anchor=b.id; range=v.selection } }.padding(vertical=8.dp),
+                                },Modifier.fillMaxWidth().onFocusChanged { if(it.isFocused){ d.anchor=b.id; selection.observe(b,v.selection) } }
+                                    .onPreviewKeyEvent { if(it.type==KeyEventType.KeyDown && !it.isCtrlPressed)selection.clear(); false }
+                                    .pointerInput(b.id) { awaitEachGesture { awaitFirstDown(false,PointerEventPass.Initial); selection.clear() } }
+                                    .padding(vertical=8.dp),
                                     readOnly=trashed,cursorBrush=SolidColor(primary),
                                     textStyle=TextStyle(color=color,fontSize=17.sp,lineHeight=27.sp,textDecoration=if(b.checked)TextDecoration.LineThrough else null),
                                     decorationBox={ if(b.text.isEmpty())Text(if(mind)"输入主题" else "开始书写",color=color.copy(.34f)); it() })

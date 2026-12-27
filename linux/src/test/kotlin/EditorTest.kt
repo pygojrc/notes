@@ -6,6 +6,18 @@ import java.nio.file.Files
 import kotlin.test.*
 
 class EditorTest {
+    @Test fun toolbarFocusLossKeepsRangeButNotAcrossEdits() {
+        val b=Block(text="甲🐟乙")
+        val pending=FormattingSelection()
+        pending.observe(b,androidx.compose.ui.text.TextRange(3,1))
+        pending.observe(b,androidx.compose.ui.text.TextRange(3))
+        assertEquals(listOf(Mark(Style.BOLD,1,3)),pending.applyTo(b,Style.BOLD).marks)
+        assertFails { pending.applyTo(b.copy(text="新正文"),Style.BOLD) }
+        assertFails { pending.applyTo(b.copy(id=newId()),Style.BOLD) }
+        pending.clear()
+        assertFails { pending.applyTo(b,Style.BOLD) }
+    }
+
     @Test fun inputAndSelection() {
         val source=Block(text="甲🐟乙",marks=listOf(Mark(Style.BOLD,1,3)))
         val result=source.edited("甲🐟乙🐟")

@@ -8,5 +8,5 @@ Comment[zh_CN]=本地笔记、涂鸦、录音与思维导图
 Icon=xiaoyu-notes
 Exec=xiaoyu-notes
 Terminal=false
-Categories=Office;Utility;
+Categories=Office;
 Keywords=Notes;Memo;笔记;便笺;
