@@ -8,7 +8,7 @@ permissions: {}
 
 jobs:
   verify:
-    if: github.repository == 'pygojrc/notes' && github.event.before == '3b7955f873ae90253f7ae1d56ae0d7529a147a34'
+    if: github.repository == 'pygojrc/notes' && github.event.before == 'a43a4b0dc2aafdd104625921ec0b6f2c916ed900'
     runs-on: ubuntu-latest
     timeout-minutes: 20
     permissions:
@@ -35,6 +35,7 @@ jobs:
           done
           gh api repos/pygojrc/notes/actions/artifacts/17956410098/zip > reviewed.zip
           echo '5bc67cbd5f8ff9b9a5b2f5cb63f0c3bd3bffb1cd258254f439f9cf041bcbf1e6  reviewed.zip' | sha256sum -c -
+          mkdir -p linux/build/release
           unzip -q reviewed.zip -d linux/build/release
       - name: Check Debian and portable payloads
         run: |
