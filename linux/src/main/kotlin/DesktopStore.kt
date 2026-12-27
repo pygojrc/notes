@@ -59,13 +59,21 @@ class Preview internal constructor(val snapshot: Snapshot, internal val stage: F
     override fun close() { stage.deleteRecursively() }
 }
 
+class AlreadyRunning:IllegalStateException("小鱼笔记已在运行")
+
 class DesktopStore(val root: File = dataHome()) : Closeable {
     val blobs = root.privateDir().resolve("blobs").privateDir()
     private val work = root.resolve("staging").privateDir()
     private val journal = root.resolve("restore.pending")
+    private val activation=root.resolve("activate.request")
+    fun consumeActivation()=activation.delete()
     private val access = RandomAccessFile(root.resolve("instance.lock"),"rw")
     private val db = try {
-        check(access.channel.tryLock()!=null) { "小鱼笔记已在运行" }
+        val lock=try { access.channel.tryLock() } catch(_:java.nio.channels.OverlappingFileLockException) { null }
+        if(lock==null) {
+            activation.createNewFile()
+            throw AlreadyRunning()
+        }
         DriverManager.getConnection("jdbc:sqlite:"+root.resolve("notes.db").absolutePath)
     } catch (e: Throwable) { access.close(); throw e }
 

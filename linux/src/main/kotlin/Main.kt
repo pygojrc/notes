@@ -25,6 +25,10 @@ import dev.islan.notes.core.mind.*
 import java.awt.Frame
 import java.io.File
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.withContext
+import kotlinx.coroutines.Dispatchers
+import androidx.compose.ui.platform.LocalDensity
+import kotlin.math.roundToInt
 
 import java.awt.datatransfer.DataFlavor
 import java.awt.dnd.*
@@ -51,17 +55,21 @@ fun main(args:Array<String>) {
         } finally { temporary.deleteRecursively() }
         return
     }
-    val db=try { DesktopStore() } catch(e:Exception) {
+    val db=try { DesktopStore() } catch(_:AlreadyRunning) { return } catch(e:Exception) {
         javax.swing.JOptionPane.showMessageDialog(null,e.message,"小鱼笔记",javax.swing.JOptionPane.ERROR_MESSAGE)
         return
     }
     try {
         val w=Workspace(db)
+        val screens=readScales()
+        val gc=java.awt.GraphicsEnvironment.getLocalGraphicsEnvironment().defaultScreenDevice.defaultConfiguration
+        val awt=gc.defaultTransform.scaleX.toFloat()
+        val factor=screens.target(gc.bounds,awt)/awt
         application {
             val search=remember { FocusRequester() }
             Window(
                 title="小鱼笔记",
-                state=rememberWindowState(width=1220.dp,height=790.dp),
+                state=rememberWindowState(width=minOf(1220f*factor,gc.bounds.width*.95f).dp,height=minOf(790f*factor,gc.bounds.height*.9f).dp),
                 onCloseRequest={
                     if(w.dialog=="涂鸦")w.message="请先完成或取消涂鸦"
                     else if(w.guard { w.preferences(); w.dismiss(); w.leave() })exitApplication()
@@ -79,8 +87,34 @@ fun main(args:Array<String>) {
                     }
                 }
             ) {
+                val native=LocalDensity.current
+                var layout by remember { mutableStateOf(screens) }
+                var bounds by remember { mutableStateOf(gc.bounds) }
+                val density=layout.target(bounds,native.density)
+                LaunchedEffect(window) {
+                    var active=window.isFocused
+                    while(true) {
+                        delay(400)
+                        if(db.consumeActivation()) {
+                            window.extendedState=window.extendedState and Frame.ICONIFIED.inv()
+                            window.toFront()
+                            window.requestFocus()
+                        }
+                        bounds=window.bounds
+                        if(!active && window.isFocused)layout=withContext(Dispatchers.IO) { readScales() }
+                        active=window.isFocused
+                    }
+                }
+                LaunchedEffect(density,native,bounds,layout) {
+                    val screen=window.graphicsConfiguration.bounds
+                    val ratio=density/native.density
+                    val minimum=java.awt.Dimension(minOf((960*ratio).roundToInt(),(screen.width*.95).toInt()),
+                        minOf((600*ratio).roundToInt(),(screen.height*.9).toInt()))
+                    if(window.minimumSize!=minimum)window.minimumSize=minimum
+                    if(System.getenv("XIAOYU_DISPLAY_INFO")=="1")System.err.println("native="+native.density+" target="+density+" window="+bounds.size)
+                }
                 DisposableEffect(window) {
-                    window.minimumSize=java.awt.Dimension(960,600)
+                    val bridge=System.getenv("XIAOYU_FCITX")?.let { runCatching { CaretBridge(window,it) }.getOrNull() }
                     val listener=object:WindowAdapter() {
                         override fun windowLostFocus(e:WindowEvent) {
                             w.guard {
@@ -106,7 +140,7 @@ fun main(args:Array<String>) {
                         if(c is java.awt.Container)c.components.flatMap { children(it) } else emptyList()
                     val targets=children(window).filter { it.dropTarget==null || it===window.contentPane }
                         .map { DropTarget(it,DnDConstants.ACTION_COPY,receiver,true) }
-                    onDispose { window.removeWindowFocusListener(listener); targets.forEach { it.component=null } }
+                    onDispose { bridge?.close(); window.removeWindowFocusListener(listener); targets.forEach { it.component=null } }
                 }
                 val sent=remember { mutableSetOf<Pair<String,Long>>() }
                 LaunchedEffect(Unit) {
@@ -126,6 +160,7 @@ fun main(args:Array<String>) {
                     delay(340)
                     if(d?.dirty==true && w.draft===d)w.guard { w.flush() }
                 }
+                CompositionLocalProvider(LocalDensity provides Density(density,native.fontScale)) {
                 MaterialTheme(colors=if(w.dark)darkColors(primary=Color(0xff87d6c6),background=Color(0xff151e20),surface=Color(0xff202b2e))
                     else lightColors(primary=sea,background=Color(0xfff3f6f5),surface=Color.White)) {
                     Surface(color=MaterialTheme.colors.background) {
@@ -161,6 +196,7 @@ fun main(args:Array<String>) {
             Nav("导出 Markdown 与附件") { w.guard { w.pick(window,"小鱼笔记Markdown.zip")?.let { w.db.export(it,true); w.dismiss() } } }
         }
                         Dialogs(w)
+                    }
                     }
                 }
             }

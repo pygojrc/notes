@@ -1,5 +1,21 @@
 #!/bin/sh
 set -eu
 umask 077
+unset XIAOYU_FCITX
 root=$(dirname "$(readlink -f "$0")")
-exec "${JAVA_HOME:+$JAVA_HOME/bin/}java" -Xms24m -Xmx768m -Djava.net.useSystemProxies=false -Djava.awt.application.name=小鱼笔记 -cp "$root/lib/*" fish.MainKt "$@"
+for candidate in "${JAVA_HOME:-/nonexistent}/bin/java" "$(command -v java || true)" /usr/lib/jvm/default*/bin/java /usr/lib/jvm/*/bin/java; do
+    [ -x "$candidate" ] || continue
+    java=$(readlink -f "$candidate")
+    home=$(dirname "$(dirname "$java")")
+    [ -f "$home/lib/libawt_xawt.so" ] && [ -r "$home/release" ] || continue
+    major=$(sed -n 's/^JAVA_VERSION="\([0-9]*\).*/\1/p' "$home/release")
+    [ "${major:-0}" -ge 17 ] || continue
+    if [ "${XMODIFIERS:-}" = "@im=fcitx" ] && [ -f "$root/ime.py" ] && [ "${1:-}" != --verify ] && /usr/bin/python3 -I "$root/ime.py" --check 2>/dev/null; then
+        export XMODIFIERS=@im=none XIAOYU_FCITX="$root/ime.py"
+    fi
+    exec "$java" -Xms24m -Xmx768m -Djava.net.useSystemProxies=false -Djava.awt.application.name=小鱼笔记 -cp "$root/lib/*" fish.MainKt "$@"
+done
+message='请安装带图形界面的 Java 17 或更新版本，例如 openjdk-17-jre。'
+echo "$message" >&2
+if command -v notify-send >/dev/null; then notify-send "小鱼笔记" "$message" || true; fi
+exit 1
