@@ -1,4 +1,7 @@
 import argparse
+import hashlib
+import io
+import zipfile
 import os
 from pathlib import Path
 import re
@@ -12,7 +15,10 @@ parser = argparse.ArgumentParser(description="只在新建的临时模拟器上�
 parser.add_argument("--api", type=int, choices=(33, 36), default=36)
 parser.add_argument("--port", type=int, default=5588)
 parser.add_argument("--migrate-from", type=Path, help="用公开的岛笺 v0.2.0 和本地小鱼笔记预览包做 ZIP 共存迁移")
+parser.add_argument("--from-linux", action="store_true", help="校验 Linux StoreTest 修改标题后的合成备份")
 args = parser.parse_args()
+if args.from_linux and args.migrate_from:
+    parser.error("请一次选择一种迁移测试")
 if not (5554 <= args.port <= 5682 and args.port % 2 == 0):
     parser.error("请选择空闲的模拟器偶数端口")
 sdk = Path(os.environ["ANDROID_HOME"])
@@ -84,6 +90,27 @@ def verify():
         return
     install(debug)
     install(tests)
+    if args.from_linux:
+        source = Path("../linux/build/linux-edited.zip").read_bytes()
+        cmd = [adb, "-s", serial]
+        device("shell", "run-as", package, "mkdir", "-p", "files")
+        subprocess.run(cmd + ["shell", "-T", "run-as", package, "tee", "files/linux.zip"],
+                       input=source, stdout=subprocess.DEVNULL, check=True)
+        if device("shell", "run-as", package, "sha256sum", "files/linux.zip").split()[0] != hashlib.sha256(source).hexdigest():
+            raise RuntimeError("传输校验失败")
+        result = device("shell", "am", "instrument", "-w", "-e", "class", "dev.islan.notes.data.InteropTest",
+                        "-e", "interop", "linux", package + ".test/androidx.test.runner.AndroidJUnitRunner", timeout=120)
+        print(result)
+        if "OK (1 test)" not in result:
+            raise RuntimeError("Android 导入桌面标题失败")
+        output = subprocess.check_output(cmd + ["exec-out", "run-as", package, "cat", "files/roundtrip.zip"])
+        def entries(data):
+            with zipfile.ZipFile(io.BytesIO(data)) as archive:
+                return {name: archive.read(name) for name in archive.namelist()}
+        if entries(output) != entries(source):
+            raise RuntimeError("重新导出的快照或媒体不一致")
+        print("OK Linux → Android 快照和附件逐字节一致")
+        return
     result = device("shell", "am", "instrument", "-w", package + ".test/androidx.test.runner.AndroidJUnitRunner", timeout=600)
     print(result, flush=True)
     if not re.search(r"OK \([1-9]\d* tests?\)", result):

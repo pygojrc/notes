@@ -1,3 +1,4 @@
+from zipfile import ZipFile
 import os
 from pathlib import Path
 import re
@@ -75,5 +76,16 @@ def verify():
         print(filename, "cloud and device extraction exclusions OK")
 
 
+def verify_fixture():
+    fixture = Path("../shared/fixtures/android-v2.zip").read_bytes()
+    with ZipFile(build / "outputs/apk/androidTest/debug/app-debug-androidTest.apk") as archive:
+        check(archive.read("assets/android-v2.zip") == fixture, "wrong interop test fixture")
+    for apk in (build / "outputs/apk").glob("*/*.apk"):
+        with ZipFile(apk) as archive:
+            check("assets/android-v2.zip" not in archive.namelist(), "test archive in app")
+    print("cross-platform fixture restricted to instrumentation APK")
+
+
 if __name__ == "__main__":
     verify()
+    verify_fixture()

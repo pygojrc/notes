@@ -38,7 +38,7 @@ android {
         buildConfig = true
     }
     sourceSets["androidTest"].assets.srcDir("schemas")
-    sourceSets["androidTest"].assets.srcDir("../shared/fixtures")
+    sourceSets["androidTest"].assets.srcDir(rootProject.file("../shared/fixtures"))
     packaging.resources.excludes += setOf("META-INF/AL2.0", "META-INF/LGPL2.1")
 }
 kotlin {
